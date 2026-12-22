@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lumberize</title>
+<meta name="claude:search" content="An idle clicker logging game. Chop trees in a small woodlot beside a cabin, hire lumberjacks, build sawmills and keep expanding your timber operation. The illustrated view slowly zooms out as your operation grows. Similar to Cookie Clicker and other incremental games.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@600;700&family=Archivo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f4e6c8,#1c130c);--panel:light-dark(#fffaf0,#291c12);--ink:light-dark(#2a1a0e,#f4e6c8);
+--mute:light-dark(#6b5440,#bfa88a);--line:light-dark(#e2cca1,#45311f);--acc:#ff5a1f;--wood:#c98a4b;--hd:#2b1b10}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Zilla Slab",Georgia,serif;font-weight:700;line-height:1.05;margin:0}
+button{font:inherit;color:inherit}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+
+header{background:var(--hd);color:#f4e6c8;padding:14px max(4vw,16px);display:flex;flex-wrap:wrap;gap:10px 28px;align-items:center;justify-content:space-between}
+header h1{font-size:clamp(30px,4vw,42px);color:#f4e6c8}
+.stats{display:flex;flex-wrap:wrap;gap:6px 28px}
+.stat b{display:block;font:700 clamp(20px,2.6vw,28px)/1.1 "Zilla Slab",Georgia,serif;color:#ffb27a}
+.stat span{font-size:13px;color:#d7c3a3}
+
+main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);max-width:1400px;margin:0 auto}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+
+#planet{--pbg:#e3efd6;--pink:#22301c;--pmut:#4f6146;--pcard:rgb(0 0 0/.06);--pbar:rgb(0 0 0/.1);--pacc:#7a4a1d;
+ background:var(--pbg);color:var(--pink);padding:20px max(3vw,16px) 24px;transition:background-color 3s,color 3s}
+#planet[data-scene="2"]{--pbg:#163a5f;--pink:#eaf2ff;--pmut:#b4c7dc;--pcard:rgb(255 255 255/.07);--pbar:rgb(255 255 255/.14);--pacc:#ffd08a}
+#planet[data-scene="3"],#planet[data-scene="4"]{--pbg:#120c08;--pink:#f4e6c8;--pmut:#bfa88a;--pcard:rgb(255 255 255/.06);--pbar:rgb(255 255 255/.12);--pacc:#ffb27a}
+#wrap{position:relative;max-width:620px;margin:0 auto;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#view{width:100%;height:auto;display:block;cursor:pointer;border-radius:14px;-webkit-tap-highlight-color:transparent;background:#0f0a07}
+#view:focus{outline:none}#view:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.scene{transform-box:view-box;transform-origin:200px 150px;opacity:0;transform:scale(2.6);transition:transform 3.2s cubic-bezier(.3,.1,.2,1),opacity 1.8s;pointer-events:none}
+.scene.on{opacity:1;transform:scale(1)}
+.scene.past{opacity:0;transform:scale(.3)}
+#view.instant .scene{transition:none}
+.cam{transform-box:view-box;transform-origin:200px 150px;transition:transform .4s}
+.smoke{animation:smoke 4s linear infinite;opacity:0}
+@keyframes smoke{0%{transform:translate(0,0);opacity:.6}100%{transform:translate(10px,-34px);opacity:0}}
+.float{position:absolute;pointer-events:none;font:700 18px "Zilla Slab",Georgia,serif;color:#fff2d8;text-shadow:0 1px 3px #000c;animation:up .9s ease-out forwards;white-space:nowrap;transform:translate(-50%,-50%)}
+@keyframes up{to{opacity:0;margin-top:-56px}}
+#big{text-align:center;font-size:clamp(30px,5vw,48px);margin-top:14px;color:var(--pacc)}
+#bigl{text-align:center;color:var(--pmut);margin:4px 0 0}
+#equiv{text-align:center;margin:6px 0 0;min-height:1.5em}
+#warn{text-align:center;background:var(--acc);color:#1b0d05;font-weight:700;border-radius:8px;padding:8px 12px;margin:12px auto 0;max-width:620px}
+#warn[hidden]{display:none}
+#layers{max-width:620px;margin:18px auto 0;display:grid;gap:6px}
+.lay{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;background:var(--pcard);border-radius:8px;padding:8px 12px}
+.lay .nm{font-weight:600}
+.lay .nm small{color:var(--pmut);font-weight:400;font-size:13px;margin-left:6px}
+.bar{grid-column:1/3;height:8px;background:var(--pbar);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:repeating-linear-gradient(90deg,#c98a4b 0 9px,#b5773b 9px 12px);width:0}
+.lay .st{font-size:13px;color:var(--pmut)}
+.lay.next{outline:2px dashed var(--acc);outline-offset:-2px}
+.lay.next .act{grid-column:1/3;font-size:14px;color:var(--pmut)}
+.lay button{background:var(--acc);border:0;border-radius:6px;padding:6px 12px;min-height:40px;font-weight:700;color:#1b0d05;cursor:pointer}
+.lay button:disabled{opacity:.45;cursor:default}
+#news{list-style:none;padding:0;margin:16px auto 0;max-width:620px}
+#news li{padding:8px 0;border-top:1px solid var(--pbar);color:var(--pmut);font-size:15px}
+#news li:first-child{color:var(--pink)}
+
+#shop{padding:20px max(3vw,16px) 28px}
+#shop h2{font-size:26px;margin:18px 0 10px}
+#shop h2:first-child{margin-top:0}
+.head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.seg{display:inline-flex;border:2px solid var(--ink);border-radius:8px;overflow:hidden}
+.seg button{background:none;border:0;padding:0 14px;min-height:40px;font-weight:700;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#gens,#upgs{display:grid;gap:8px}
+.gen{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;text-align:left;background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:10px 14px;cursor:pointer;width:100%}
+.gen:not(:disabled):hover{border-color:var(--acc)}
+.gen:disabled{cursor:default;opacity:.55}
+.gen .t{font-weight:700;font-size:17px}
+.gen .d{color:var(--mute);font-size:14px}
+.gen .c{grid-row:1/4;grid-column:2;align-self:center;font:700 34px/1 "Zilla Slab",Georgia,serif;color:var(--wood)}
+.gen .p{font-size:14px}
+.gen .p b{color:var(--acc)}
+#upgs{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+#upgs:empty::after{content:"Nothing to buy yet. Keep chopping.";color:var(--mute)}
+.up{text-align:left;background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer;min-height:44px}
+.up:not(:disabled):hover{border-color:var(--acc)}
+.up:disabled{opacity:.55;cursor:default}
+.up b{display:block}
+.up span{display:block;font-size:13px;color:var(--mute)}
+.up em{font-style:normal;font-size:14px;font-weight:700;color:var(--acc)}
+
+footer{padding:16px max(4vw,16px) 24px;color:var(--mute);font-size:13px;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;border-top:1px solid var(--line)}
+footer button{background:none;border:2px solid var(--line);border-radius:8px;padding:0 12px;min-height:40px;cursor:pointer;font-size:14px}
+footer button.danger{border-color:var(--acc);color:var(--acc);font-weight:700}
+
+#win{position:fixed;inset:0;background:#000b;display:grid;place-items:center;padding:16px;z-index:9}
+#win[hidden]{display:none}
+#win div{background:var(--hd);color:#f4e6c8;border-radius:14px;padding:28px;max-width:480px;text-align:center;border:3px solid var(--wood)}
+#win h2{font-size:40px;color:#ffb27a;margin-bottom:10px}
+#win button{margin-top:16px;background:var(--acc);border:0;border-radius:8px;padding:0 18px;min-height:44px;font-weight:700;color:#1b0d05;cursor:pointer}
+@media(prefers-reduced-motion:reduce){.float{animation:none;opacity:0}.scene,.cam,#planet{transition:none}.smoke{animation:none;opacity:.4}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Lumberize</h1>
+  <div class="stats">
+    <div class="stat"><b id="lumber" class="num">0 kg</b><span>lumber in the yard</span></div>
+    <div class="stat"><b id="rate" class="num">0 kg/s</b><span>cut per second</span></div>
+  </div>
+</header>
+<main>
+  <section id="planet" aria-label="Your operation" data-scene="0">
+    <div id="wrap">
+      <svg id="view" class="instant" viewBox="0 0 400 300" role="button" aria-label="Chop: click to cut lumber" tabindex="0"></svg>
+    </div>
+    <p id="big" class="big num"></p>
+    <p id="bigl"></p>
+    <p id="equiv"></p>
+    <p id="warn" hidden></p>
+    <div id="layers"></div>
+    <ul id="news" aria-live="polite"></ul>
+  </section>
+  <section id="shop" aria-label="Shop">
+    <h2>Upgrades</h2>
+    <div id="upgs"></div>
+    <div class="head"><h2>Operations</h2>
+      <div class="seg" role="group" aria-label="Buy amount">
+        <button id="amt1" aria-pressed="true">×1</button><button id="amt10" aria-pressed="false">×10</button><button id="amtmax" aria-pressed="false">Max</button>
+      </div>
+    </div>
+    <div id="gens"></div>
+  </section>
+</main>
+<footer>
+  <span>Progress saves in this browser.</span>
+  <button id="reset">Start over</button>
+</footer>
+<div id="win" hidden><div>
+  <h2>Earth is lumber</h2>
+  <p id="winTxt"></p>
+  <p>The Moon has started to look nervous.</p>
+  <button id="winClose">Admire the planks</button>
+</div></div>
+
+<script>
+{
+/* ---------- content ---------- */
+const LAY = [
+  {name:'Your woodlot', mass:3e4, cost:0, left:'of timber left in your woodlot'},
+  {name:'The valley', mass:4.5e7, cost:5e3, act:'The farm next door is selling its wooded valley.', left:'of timber left in the valley'},
+  {name:'The county', mass:6e9, cost:1e6, act:'Buy timber rights for the whole county.', left:'of timber left in the county'},
+  {name:'The country', mass:1.5e12, cost:1e8, act:'Apply for a national logging license.', left:'of timber left in the country'},
+  {name:'The continent', mass:7e13, cost:2e10, act:'Bid on a continent-wide timber concession.', left:'of timber left on the continent'},
+  {name:"The world's forests", mass:5e14, cost:1e12, act:'Secure logging rights everywhere else.', left:'of timber left on Earth'},
+  {name:'Replanting', mass:3.2e15, cost:4e13, act:'Research: trees are built mostly from CO₂ in the air. Plant new ones, everywhere.', left:'of CO₂ left in the air'},
+  {name:'The rest of the air', mass:5.1e18, cost:3e14, act:'Research: teach trees to grow from nitrogen and oxygen instead.', left:'of the air left'},
+  {name:'The oceans', mass:1.4e21, cost:2e16, act:'Research: saltwater cellulose.'},
+  {name:'The crust', mass:2.6e22, cost:2e18, act:'Research: reverse petrification. Rock into wood.'},
+  {name:'The mantle', mass:4.0e24, cost:6e19, act:'Research: deep-root drilling into molten rock.'},
+  {name:'The outer core', mass:1.84e24, cost:2e21, act:'Research: molten-iron xylem.'},
+  {name:'The inner core', mass:1.04e23, cost:6e22, act:'Research: self-replicating woodchippers.'},
+];
+const EARTH_FROM = 8;
+const EARTH = LAY.reduce((a,l)=>a+l.mass,0);
+const LAYMULT = 2;
+const GENS = [
+  {name:'Lumberjack', d:'Plaid shirt, strong opinions about trees.', cost:15, prod:1, need:0},
+  {name:'Chainsaw crew', d:'Loud. Efficient. Mostly have all their fingers.', cost:150, prod:8, need:0},
+  {name:'Sawmill', d:'Logs in, planks out. Down by the river.', cost:1800, prod:60, need:1},
+  {name:'Logging trucks', d:'Eighteen wheels, forty logs, one very long horn.', cost:2.5e4, prod:450, need:2},
+  {name:'Harvester fleet', d:'Machines that fell, strip and stack a tree in 30 seconds.', cost:4e5, prod:1.2e4, need:3},
+  {name:'Timber multinational', d:'Shareholders love a bare hillside.', cost:7e6, prod:2e5, need:4},
+  {name:'Satellite logging network', d:'Spots every last tree from orbit, then sends a truck.', cost:3e10, prod:1.2e7, need:5},
+  {name:'Tree plantation', d:'Plant, grow, cut, repeat. Fed on the CO₂ in the air.', cost:2e12, prod:1.5e8, need:6},
+  {name:'Sky grove', d:'Trees grown straight from nitrogen and oxygen.', cost:1e14, prod:2.5e9, need:7},
+  {name:'Kelp-timber rig', d:'Seawater goes in. Decking comes out.', cost:3e16, prod:3.4e11, need:8},
+  {name:'Stone lignifier', d:'Petrified wood, but backwards.', cost:1e18, prod:5e12, need:9},
+  {name:'Magma pulper', d:'Molten rock, gently encouraged into grain.', cost:3e19, prod:9e13, need:10},
+  {name:'Iron xylem reactor', d:'Liquid iron learns to grow rings.', cost:1e21, prod:1.3e15, need:11},
+  {name:'Chipper swarm', d:'Self-replicating woodchippers. Each one builds more of itself.', cost:2e22, prod:7e15, need:12, rep:0.01},
+];
+const SWARM = GENS.length - 1;
+const FOREST_UP = 4, LATE_UP = 2;
+const upMult = i => GENS[i].need < 6 ? FOREST_UP : LATE_UP;
+const TIERS = [10,25,50,100,150];
+const TNAMES = ['Sharper teeth','Night shifts','Union contract','Full automation','Overclocked'];
+const UPG = [
+  {id:'axe1', name:'Sharper axe', cost:300, click:0.02, d:'Each chop adds 2% of your rate'},
+  {id:'m1', name:'Hi-vis everything', cost:2e4, mult:2, d:'All operations ×2'},
+  {id:'axe2', name:'Hydraulic axe', cost:5e5, click:0.05, d:'Each chop adds 5% more of your rate'},
+  {id:'m2', name:'Kiln-dried logistics', cost:5e7, mult:3, d:'All operations ×3'},
+  {id:'axe3', name:'Orbital axe', cost:5e9, click:0.1, d:'Each chop adds 10% more of your rate'},
+  {id:'m3', name:'Sawdust power grid', cost:2e11, mult:1.5, d:'All operations ×1.5'},
+  {id:'m4', name:'Board-foot singularity', cost:1e15, mult:2, d:'All operations ×2'},
+  {id:'r1', name:'Recursive blueprints', cost:2e23, rep:2, d:'Chipper swarms replicate twice as fast'},
+  {id:'r2', name:'Swarm-made swarms', cost:1e24, rep:2, d:'Chipper swarms replicate twice as fast'},
+  {id:'r3', name:'Chipper calculus', cost:2e24, rep:2, d:'Chipper swarms replicate twice as fast'},
+];
+GENS.forEach((g,i)=>TIERS.forEach((t,k)=>UPG.push({id:`g${i}_${t}`, gen:i, need:t, cost:g.cost*5*1.15**t, name:`${g.name}: ${TNAMES[k]}`, d:`${g.name} output ×${upMult(i)}`})));
+const UBY = Object.fromEntries(UPG.map(u=>[u.id,u]));
+const EQUIV = [
+  [20,'a stack of firewood'], [2e4,'a log cabin'], [4e5,'a blue whale'], [7.3e6,'the Eiffel Tower'],
+  [6e9,'the Great Pyramid of Giza'], [4e11,'every human alive'], [1.2e16,'Lake Superior'],
+  [5.1e18,"Earth's atmosphere"], [1.4e21,'all the oceans'], [7.35e22,'the Moon'],
+];
+const NEWS = [
+  {at:0, t:'You inherit a little woodlot, a cabin and an old axe. The stove needs firewood.'},
+  {at:60, t:'The firewood pile is looking healthy.'},
+  {at:1500, t:'A neighbor stops by to buy some planks. Business!'},
+  {dep:[0,.5], t:'Your woodlot is starting to look a little thin.'},
+  {dep:[0,1], t:'The last tree on your lot is down. The view from the porch is lovely, actually.'},
+  {lay:1, t:'You bought the valley next door. So many trees.'},
+  {dep:[1,1], t:'The valley is bare. The river looks surprised.'},
+  {lay:2, t:'Timber rights for the whole county. The mayor gave a speech.'},
+  {dep:[2,1], t:'The county fair is now held on a field of stumps.'},
+  {lay:3, t:'A national logging license. The minister was very understanding.'},
+  {dep:[3,.6], t:'Birdwatching clubs report "mostly just birds standing around now".'},
+  {lay:4, t:'The continent is open for business.'},
+  {dep:[4,1], t:'Maps have been updated. The green parts are now beige.'},
+  {lay:5, t:'Global logging rights secured. Nobody remembers voting on this.'},
+  {dep:[5,.5], t:'Half the trees on Earth are now furniture.'},
+  {dep:[5,1], t:'The last tree on Earth has been felled. It is now a coffee table.'},
+  {lay:6, t:'Trees are mostly made of air. Your scientists suggest planting more. A lot more.'},
+  {dep:[6,.5], t:'Climate scientists are thrilled. Briefly.'},
+  {dep:[6,1], t:'There is no CO₂ left in the air. Wild plants have stopped growing. It is getting rather chilly.'},
+  {lay:7, t:'Your researchers have taught trees to breathe nitrogen. Do not ask how.'},
+  {dep:[7,.5], t:'The sky is a noticeably darker shade of blue.'},
+  {dep:[7,1], t:'Breathing has been discontinued. Lumber does not require oxygen.'},
+  {lay:8, t:'Saltwater cellulose approved. The fish have filed a complaint.'},
+  {dep:[8,1], t:'The Pacific is now a very large deck.'},
+  {lay:9, t:'Bedrock has been reclassified as "pre-wood".'},
+  {dep:[9,1], t:'Continents reclassified as particleboard.'},
+  {lay:10, t:'The drill has reached the mantle. It is hot down here, and it is going to be oak.'},
+  {dep:[10,.5], t:'Plate tectonics replaced by plank tectonics.'},
+  {lay:11, t:'Molten iron at 5,000 °C. Engineers insist it has a lovely grain.'},
+  {dep:[11,1], t:"Earth's magnetic field is now supplied by one very large wooden compass."},
+  {lay:12, t:'Someone suggested self-replicating woodchippers. Nobody objected.'},
+  {swarm:1, t:'The first chipper swarm has built a copy of itself.'},
+].map((n,i)=>({...n, id:'n'+i}));
+
+const $ = id => document.getElementById(id);
+const fresh = () => ({lumber:0, total:0, clicks:0, n:GENS.map(()=>0), u:[], lay:1, taken:LAY.map(()=>0), seen:[], log:[], t0:Date.now(), last:Date.now(), won:false, amt:1, bal:2});
+let S = fresh();
+
+/* ---------- numbers ---------- */
+const WORDS = ['','thousand','million','billion','trillion','quadrillion','quintillion','sextillion','septillion','octillion'];
+function fmt(n){
+  if (!isFinite(n)) return '∞';
+  if (n < 10) return (Math.floor(n*10)/10).toString();
+  if (n < 1e6) return Math.floor(n).toLocaleString('en-US');
+  const e = Math.min(Math.floor(Math.log10(n)/3), WORDS.length-1);
+  return (n/10**(3*e)).toFixed(2) + ' ' + WORDS[e];
+}
+function fmtPct(f){
+  const p = f*100;
+  if (p >= 99.9995) return '100%';
+  if (p >= 0.01) return p.toFixed(p < 10 ? 3 : 2) + '%';
+  if (p <= 0) return '0%';
+  const e = Math.floor(Math.log10(p)), m = p/10**e;
+  return `${m.toFixed(2)} × 10<sup>${e}</sup>%`;
+}
+
+/* ---------- model ---------- */
+const has = id => S.u.includes(id);
+const frac = i => Math.min(1, S.taken[i]/LAY[i].mass);
+function gMult(){ let m = LAYMULT**(S.lay-1); for (const id of S.u){ const u=UBY[id]; if (u&&u.mult) m*=u.mult; } return m; }
+function genMult(i){ let m=1; for (const t of TIERS) if (has(`g${i}_${t}`)) m*=upMult(i); return m; }
+function genRate(i){ return GENS[i].prod * genMult(i) * gMult(); }
+function rate(){ let r=0; for (let i=0;i<GENS.length;i++) r += S.n[i]*genRate(i); return r; }
+function repRate(){ let r=GENS[SWARM].rep; for (const id of S.u){ const u=UBY[id]; if (u&&u.rep) r*=u.rep; } return r; }
+function clickPct(){ let c=0; for (const id of S.u){ const u=UBY[id]; if (u&&u.click) c+=u.click; } return c; }
+function avail(){ let a=0; for (let i=0;i<S.lay;i++) a += LAY[i].mass - S.taken[i]; return Math.max(0,a); }
+function take(a){
+  a = Math.min(a, avail()); let left=a;
+  for (let i=0;i<S.lay && left>0;i++){ const r=LAY[i].mass-S.taken[i]; const x=Math.min(r,left); S.taken[i]+=x; left-=x; }
+  S.lumber += a; S.total += a; return a;
+}
+function step(dt){
+  if (S.n[SWARM] > 0 && avail() > 0) S.n[SWARM] *= Math.exp(repRate()*dt);
+  take(rate()*dt);
+}
+function advance(dt){
+  if (dt <= 0) return;
+  const k = Math.min(400, Math.ceil(dt/0.25));
+  for (let i=0;i<k;i++) step(dt/k);
+}
+function price(i,k){ const b=GENS[i].cost*1.15**Math.floor(S.n[i]); return k===1 ? b : b*(1.15**k-1)/0.15; }
+function maxK(i){ const b=GENS[i].cost*1.15**Math.floor(S.n[i]); return Math.floor(Math.log(S.lumber*0.15/b+1)/Math.log(1.15)); }
+function qty(i){ return S.amt==='max' ? Math.max(1,maxK(i)) : S.amt; }
+function buyGen(i){
+  if (GENS[i].need >= S.lay) return;
+  const k=qty(i), c=price(i,k); if (c > S.lumber) return;
+  S.lumber -= c; S.n[i] += k;
+}
+function buyUpg(id){ const u=UBY[id]; if (!u||has(id)||u.cost>S.lumber) return; S.lumber-=u.cost; S.u.push(id); }
+const stuck = () => avail() <= 0 && S.lay < LAY.length && S.lumber < LAY[S.lay].cost;
+const nextVisible = () => S.lay < LAY.length && (frac(S.lay-1) >= 0.5 || stuck() || (S.lay >= EARTH_FROM && S.lumber >= LAY[S.lay].cost*0.25));
+const unlockCost = () => stuck() ? S.lumber : LAY[S.lay].cost;
+function unlock(){
+  if (!nextVisible()) return; const c = unlockCost(); if (c > S.lumber) return;
+  S.lumber -= c; S.lay++; checkNews();
+}
+function upgVisible(u){
+  if (has(u.id)) return false;
+  if (u.gen!=null) return S.n[u.gen] >= u.need;
+  if (u.rep) return S.n[SWARM] >= 1;
+  return S.total >= u.cost*0.05;
+}
+const genVisible = i => i===0 || S.n[i]>0 || (GENS[i].need < S.lay && (S.n[i-1]>0 || S.lumber >= GENS[i].cost*0.3));
+
+/* ---------- drawing helpers ---------- */
+const rng = s => () => { s=s+0x6D2B79F5|0; let t=Math.imul(s^s>>>15,1|s); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; };
+function shuffle(a,r){ for (let i=a.length-1;i>0;i--){ const j=Math.floor(r()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function blob(cx,cy,rx,ry,seed,amp=.16){
+  const r=rng(seed), w=[1,2,3,5].map(k=>[k, (r()-.5)*2*amp/k**.4, r()*6.28]);
+  const R = t => 1 + w.reduce((s,[k,a,p])=>s+a*Math.sin(k*t+p),0);
+  const pts=[]; for (let i=0;i<72;i++){ const t=i/72*6.283; pts.push([cx+rx*R(t)*Math.cos(t), cy+ry*R(t)*Math.sin(t)]); }
+  return {d:'M'+pts.map(p=>p.map(v=>v.toFixed(1)).join(' ')).join('L')+'Z',
+    inside:(x,y,m=1)=>{ const dx=(x-cx)/rx, dy=(y-cy)/ry, t=Math.atan2(dy,dx); return Math.hypot(dx,dy) < R(t)*m; }};
+}
+function pine(x,y,s){
+  return `<g class="tree" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s.toFixed(3)})"><g>
+  <ellipse cx="5" cy="0" rx="13" ry="2.6" fill="#000" opacity=".16"/>
+  <rect x="-2.5" y="-11" width="5" height="11" fill="#6b4423"/>
+  <path d="M-16 -9L0 -35L16 -9Z" fill="#2f7a34"/><path d="M0 -35L16 -9H0Z" fill="#225c26"/>
+  <path d="M-13 -24L0 -48L13 -24Z" fill="#3a8a3c"/><path d="M0 -48L13 -24H0Z" fill="#2a682d"/>
+  <path d="M-9 -38L0 -59L9 -38Z" fill="#47a247"/><path d="M0 -59L9 -38H0Z" fill="#337a35"/></g>
+  <g visibility="hidden"><rect x="-4.5" y="-5" width="9" height="5" fill="#8a5a2c"/><ellipse cy="-5" rx="4.5" ry="1.8" fill="#e6bb80"/></g></g>`;
+}
+function cabin(x,y,s){
+  return `<g transform="translate(${x} ${y}) scale(${s})">
+  <ellipse cx="44" cy="62" rx="52" ry="5" fill="#000" opacity=".15"/>
+  <rect x="0" y="22" width="84" height="40" fill="#8b5a2b"/>
+  ${[30,38,46,54].map(v=>`<line x1="0" x2="84" y1="${v}" y2="${v}" stroke="#6b4423" stroke-width="1.6"/>`).join('')}
+  <rect x="60" y="-4" width="10" height="20" fill="#7a6f66"/>
+  <path d="M-7 25L42 -6L91 25Z" fill="#5a3a1e"/><path d="M42 -6L91 25H42Z" fill="#45290f"/>
+  <rect x="14" y="38" width="14" height="24" fill="#4a2c14"/>
+  <rect x="50" y="34" width="18" height="14" fill="#ffd77a" stroke="#4a2c14" stroke-width="2"/>
+  <path d="M59 34V48M50 41H68" stroke="#4a2c14" stroke-width="1.5"/></g>`;
+}
+function pt(r,a){ const t=(a-90)*Math.PI/180; return [200+r*Math.cos(t), 200+r*Math.sin(t)]; }
+function sector(r0,r1,f){
+  if (f <= 0) return '';
+  if (f >= 0.99999){
+    const ring = r => `M${200-r},200a${r},${r} 0 1,0 ${2*r},0a${r},${r} 0 1,0 ${-2*r},0Z`;
+    return ring(r1) + (r0>0 ? ring(r0) : '');
+  }
+  const a=360*f, L=f>0.5?1:0, [x1,y1]=pt(r1,0), [x2,y2]=pt(r1,a);
+  if (r0 === 0) return `M200,200L${x1},${y1}A${r1},${r1} 0 ${L},1 ${x2},${y2}Z`;
+  const [x3,y3]=pt(r0,a), [x4,y4]=pt(r0,0);
+  return `M${x1},${y1}A${r1},${r1} 0 ${L},1 ${x2},${y2}L${x3},${y3}A${r0},${r0} 0 ${L},0 ${x4},${y4}Z`;
+}
+const GREENS = ['#2f7a34','#3a8a3c','#276b2c'];
+const starField = r => Array.from({length:60},()=>`<circle cx="${(r()*400).toFixed(0)}" cy="${(r()*300).toFixed(0)}" r="${(r()*1.2+.3).toFixed(1)}" fill="#fff" opacity=".7"/>`).join('');
+
+/* ---------- scenes ---------- */
+const SC = [];
+function sceneOf(lay){ const c=lay-1; return c===0?0 : c<=2?1 : c<=4?2 : c<=7?3 : 4; }
+function buildScenes(){
+  let h = `<defs>
+  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fc0e8"/><stop offset="1" stop-color="#e4f2e8"/></linearGradient>
+  <linearGradient id="sky2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fbfdc"/><stop offset="1" stop-color="#e8eedf"/></linearGradient>
+  <pattern id="grain" patternUnits="userSpaceOnUse" width="36" height="10"><rect width="36" height="10" fill="#c98a4b"/><path d="M0 5Q9 1 18 5T36 5" fill="none" stroke="#a86d35" stroke-width="1.4"/><path d="M0 9.5Q9 7 18 9.5T36 9.5" fill="none" stroke="#b9793f" stroke-width=".8"/></pattern>
+  <radialGradient id="shade" cx=".35" cy=".3" r=".8"><stop offset=".5" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></radialGradient>
+  <clipPath id="gclip"><circle cx="200" cy="150" r="108"/></clipPath></defs>`;
+
+  // 0: the woodlot
+  { const r=rng(7), tr=[];
+    const rows=[{y:196,s:.5,n:9,x0:150,x1:392},{y:226,s:.66,n:8,x0:140,x1:390},{y:266,s:.9,n:7,x0:128,x1:392}];
+    rows.forEach(R=>{ for (let k=0;k<R.n;k++) tr.push([R.x0+(R.x1-R.x0)*(k+.5)/R.n+(r()-.5)*14, R.y+(r()-.5)*8, R.s*(0.9+r()*.2)]); });
+    const logs=[]; [[5,0],[4,1],[3,2],[2,3],[1,4]].forEach(([n,row])=>{ for(let k=0;k<n;k++) logs.push([38+row*6.5+k*13, 284-row*11]); });
+    h += `<g class="scene" id="sc0"><g class="cam">
+    <rect width="400" height="300" fill="url(#sky)"/>
+    <circle cx="330" cy="52" r="32" fill="#ffe08a" opacity=".25"/><circle cx="330" cy="52" r="22" fill="#ffe08a"/>
+    <g fill="#fff" opacity=".85"><ellipse cx="90" cy="48" rx="34" ry="10"/><ellipse cx="112" cy="40" rx="20" ry="11"/><ellipse cx="236" cy="78" rx="26" ry="7"/></g>
+    <path d="M0 168Q60 126 130 156T260 146T400 150V300H0Z" fill="#a8c98f"/>
+    <path d="M0 186Q100 162 200 182T400 176V300H0Z" fill="#82b36b"/>
+    <path d="M0 210Q120 196 400 206V300H0Z" fill="#74a85e"/>
+    <path d="M60 300Q70 250 64 214" stroke="#d9c08a" stroke-width="10" fill="none" stroke-linecap="round"/>
+    ${cabin(16,150,.95)}
+    <g>${[0,1.3,2.6].map(d=>`<circle class="smoke" cx="76" cy="140" r="6" fill="#ddd" style="animation-delay:${d}s"/>`).join('')}</g>
+    <g id="logs">${logs.map(([x,y])=>`<g visibility="hidden"><circle cx="${x}" cy="${y}" r="6.5" fill="#d9a066" stroke="#7a4a1d" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="2.6" fill="none" stroke="#a86d35"/></g>`).join('')}</g>
+    ${tr.map(t=>pine(...t)).join('')}
+    </g></g>`;
+    SC[0] = {n:tr.length, order:shuffle([...tr.keys()], rng(3)), kind:'tree'};
+  }
+  // 1: the valley
+  { const r=rng(11), tr=[];
+    const river = y => 210 + 46*Math.sin(y/38) - (y-120)*.25;
+    const top = x => 132 + 16*Math.sin(x/52+1);
+    while (tr.length < 150){ const x=r()*410-5, y=150+r()*158; const w=4+(y-118)*.09; if (y < top(x)+6 || Math.abs(x-river(y)) < w+8) continue; if (x>292&&x<338&&y>176&&y<206) continue; tr.push([x,y,.15+(y-118)/190*.32]); }
+    tr.sort((a,b)=>a[1]-b[1]);
+    const rv=[]; for (let y=116;y<=306;y+=6) rv.push([river(y),y,3+(y-118)*.09]);
+    const rpath='M'+rv.map(([x,y,w])=>`${(x-w).toFixed(1)} ${y}`).join('L')+'L'+[...rv].reverse().map(([x,y,w])=>`${(x+w).toFixed(1)} ${y}`).join('L')+'Z';
+    h += `<g class="scene" id="sc1"><g class="cam">
+    <rect width="400" height="300" fill="url(#sky2)"/>
+    <path d="M-10 130L60 60L110 110L170 40L240 112L300 58L410 128V160H-10Z" fill="#9fb3c4"/>
+    <path d="M60 60L48 72L60 70L70 76ZM170 40L156 56L170 52L182 58ZM300 58L288 70L300 68L312 72Z" fill="#fff"/>
+    <path d="M-10 150Q100 112 200 140T410 128V310H-10Z" fill="#82b36b"/>
+    <path d="M-10 190Q120 168 410 196V310H-10Z" fill="#76aa60"/>
+    <path d="${rpath}" fill="#4a90c8"/>
+    ${cabin(300,182,.24)}
+    ${tr.map(t=>pine(...t)).join('')}
+    </g></g>`;
+    const home=[316,196], d=k=>Math.hypot(tr[k][0]-home[0],tr[k][1]-home[1]);
+    SC[1] = {n:tr.length, order:[...tr.keys()].sort((a,b)=>d(a)-d(b)), kind:'tree'};
+  }
+  // 2: the continent, on a map
+  { const r=rng(21), land=blob(205,152,170,118,5,.2), dots=[];
+    while (dots.length < 340){ const x=r()*400, y=r()*300; if (land.inside(x,y,.9) && Math.hypot(x-252,y-110)>28) dots.push([x,y]); }
+    const home=[120,200], d=k=>Math.hypot(dots[k][0]-home[0],dots[k][1]-home[1]);
+    const waves=Array.from({length:22},()=>[r()*400,r()*300]);
+    h += `<g class="scene" id="sc2"><g class="cam">
+    <rect width="400" height="300" fill="#2c6aa8"/>
+    ${waves.map(([x,y])=>`<path d="M${x.toFixed(0)} ${y.toFixed(0)}q5 -4 10 0t10 0" stroke="#5d93c7" stroke-width="1.5" fill="none"/>`).join('')}
+    <path d="${land.d}" fill="#e3d39a"/>
+    <path d="${blob(205,152,164,112,5,.2).d}" fill="#9cc47a"/>
+    <path d="M120 200Q170 170 200 175T300 140" stroke="#4a90c8" stroke-width="3" fill="none"/>
+    <g fill="#8a8f94">${[[240,105],[256,112],[248,120],[264,100]].map(([x,y])=>`<path d="M${x-8} ${y+6}L${x} ${y-8}L${x+8} ${y+6}Z"/>`).join('')}</g>
+    <g id="mapdots">${dots.map(([x,y],i)=>`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.2" fill="${GREENS[i%3]}"/>`).join('')}</g>
+    <circle cx="120" cy="200" r="4.5" fill="#ff5a1f" stroke="#fff" stroke-width="1.5"/>
+    <text x="128" y="216" font-size="12" font-family="Archivo,sans-serif" fill="#fff" stroke="#22301c" stroke-width="3" paint-order="stroke" font-weight="700">your woodlot</text>
+    </g></g>`;
+    SC[2] = {n:dots.length, order:[...dots.keys()].sort((a,b)=>d(a)-d(b)), kind:'dot'};
+  }
+  // 3: the globe
+  { const r=rng(31), cs=[blob(150,112,62,40,8),blob(248,172,52,68,9),blob(176,206,40,26,10),blob(266,88,46,26,12),blob(110,180,22,30,13)], dots=[];
+    while (dots.length < 260){ const x=92+r()*216, y=42+r()*216; if (Math.hypot(x-200,y-150)<104 && cs.some(c=>c.inside(x,y,.85))) dots.push([x,y]); }
+    h += `<g class="scene" id="sc3"><g class="cam">
+    <rect width="400" height="300" fill="#0f0a07"/>${starField(r)}
+    <circle id="halo" cx="200" cy="150" r="118" fill="none" stroke="#8cc8ec" stroke-width="16" opacity=".45"/>
+    <circle cx="200" cy="150" r="108" fill="#2b6cb0"/>
+    <g clip-path="url(#gclip)">${cs.map(c=>`<path d="${c.d}" fill="#9cc47a"/>`).join('')}
+    <g id="gdots">${dots.map(([x,y],i)=>`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.2" fill="${GREENS[i%3]}"/>`).join('')}</g></g>
+    <circle cx="200" cy="150" r="108" fill="url(#shade)"/>
+    </g></g>`;
+    SC[3] = {n:dots.length, order:shuffle([...dots.keys()], rng(4)), kind:'globe'};
+  }
+  // 4: the cutaway
+  { const r=rng(41), rings=[[8,'#2b6cb0',162,170],[9,'#8a7f72',150,162],[10,'#d9592a',90,150],[11,'#f2a531',42,90],[12,'#ffe08a',0,42]];
+    h += `<g class="scene" id="sc4"><g class="cam">
+    <rect width="400" height="300" fill="#0f0a07"/>${starField(r)}
+    <g><circle cx="356" cy="46" r="16" fill="#cfcac0"/><circle cx="351" cy="42" r="3.5" fill="#b3ada2"/><circle cx="361" cy="52" r="2.5" fill="#b3ada2"/></g>
+    <g transform="translate(200 150) scale(.7) translate(-200 -200)">
+      ${rings.map(([i,c,a,b])=>`<path fill="${c}" fill-rule="evenodd" d="${sector(a,b,1)}"/><path id="w${i}" fill="url(#grain)" fill-rule="evenodd"/>`).join('')}
+      <path fill="url(#grain)" fill-rule="evenodd" d="${sector(170,176,1)}"/>
+      <circle cx="200" cy="200" r="176" fill="url(#shade)"/>
+    </g></g></g>`;
+    SC[4] = {kind:'rings', rings};
+  }
+  $('view').innerHTML = h;
+  SC.forEach((s,i)=>{
+    s.el = $('sc'+i); s.cam = s.el.firstElementChild; s.shown = -1;
+    if (s.kind==='tree') s.nodes = [...s.cam.querySelectorAll(':scope > .tree')];
+    if (s.kind==='dot') s.nodes = [...$('mapdots').children];
+    if (s.kind==='globe') s.nodes = [...$('gdots').children];
+  });
+}
+let curScene = -1;
+function setCam(s,f){ s.cam.style.transform = `scale(${(1.12-0.12*f).toFixed(4)})`; }
+function setTrees(s,f){
+  const cut = Math.min(s.n, Math.floor(f*s.n+1e-9)); if (cut===s.shown) return; s.shown=cut;
+  s.order.forEach((k,j)=>{ const g=s.nodes[k]; g.firstElementChild.setAttribute('visibility', j<cut?'hidden':'visible'); g.lastElementChild.setAttribute('visibility', j<cut?'visible':'hidden'); });
+}
+function drawScene(){
+  const sc = sceneOf(S.lay);
+  if (sc !== curScene){
+    SC.forEach((s,i)=>s.el.setAttribute('class', 'scene' + (i<sc?' past':i===sc?' on':'')));
+    $('planet').dataset.scene = sc; curScene = sc;
+  }
+  const s = SC[sc];
+  if (sc===0){ const f=frac(0); setTrees(s,f); setCam(s,f);
+    const nl = Math.min(15, Math.floor(Math.log10(S.lumber+1)*2.4));
+    [...$('logs').children].forEach((g,i)=>g.setAttribute('visibility', i<nl?'visible':'hidden')); }
+  else if (sc===1){ const f=(frac(1)+frac(2))/2; setTrees(s,f); setCam(s,f); }
+  else if (sc===2){ const f=(frac(3)+frac(4))/2; setCam(s,f);
+    const cut=Math.floor(f*s.n); if (cut!==s.shown){ s.shown=cut; s.order.forEach((k,j)=>s.nodes[k].setAttribute('fill', j<cut?'#c98a4b':GREENS[k%3])); } }
+  else if (sc===3){ const f5=frac(5), f6=frac(6), f7=frac(7); setCam(s,(f5+f6+f7)/3);
+    const cut=Math.floor(f5*s.n), pl=Math.floor(f6*s.n), key=cut*1e4+pl;
+    if (key!==s.shown){ s.shown=key; s.order.forEach((k,j)=>s.nodes[k].setAttribute('fill', j<pl?'#b9e07a':j<cut?'#c98a4b':GREENS[k%3])); }
+    $('halo').setAttribute('opacity', (0.45*(1-f7)).toFixed(3)); }
+  else { let t=0,m=0; for (let i=EARTH_FROM;i<LAY.length;i++){ t+=S.taken[i]; m+=LAY[i].mass; } setCam(s,t/m);
+    for (const [i,,a,b] of s.rings) $('w'+i).setAttribute('d', sector(a,b,frac(i))); }
+}
+
+/* ---------- UI ---------- */
+let shopKey = '';
+function buildShop(){
+  const gv = GENS.map((g,i)=>i).filter(genVisible);
+  const uv = UPG.filter(upgVisible).sort((a,b)=>a.cost-b.cost).slice(0,6);
+  const nv = nextVisible();
+  const key = gv.join(',') + '|' + uv.map(u=>u.id).join(',') + '|' + S.lay + nv;
+  if (key === shopKey) return;
+  shopKey = key;
+  $('gens').innerHTML = gv.map(i=>{ const g=GENS[i];
+    return `<button class="gen" data-g="${i}"><span class="t">${g.name}</span><span class="c num" id="gc${i}">0</span><span class="d">${g.d}</span><span class="p num" id="gp${i}"></span></button>`; }).join('');
+  $('upgs').innerHTML = uv.map(u=>`<button class="up" data-u="${u.id}"><b>${u.name}</b><span>${u.d}</span><em class="num">${fmt(u.cost)} kg</em></button>`).join('');
+  const rows = LAY.slice(0, S.lay).map((L,i)=>`<div class="lay"><span class="nm">${L.name}<small class="num">${fmt(L.mass)} kg</small></span><span class="st num" id="ls${i}"></span><span class="bar"><i id="lb${i}"></i></span></div>`).reverse();
+  if (nv){ const L=LAY[S.lay]; rows.unshift(`<div class="lay next"><span class="nm">${L.name}</span><button id="unl" class="num"></button><span class="act">${L.act}</span></div>`); }
+  $('layers').innerHTML = rows.join('');
+}
+function updateUI(){
+  buildShop();
+  const r = rate(), av = avail(), c = S.lay-1;
+  $('lumber').textContent = fmt(S.lumber) + ' kg';
+  $('rate').textContent = fmt(av>0 ? r : 0) + ' kg/s';
+  if (c >= EARTH_FROM || S.won){ $('big').innerHTML = fmtPct(S.total/EARTH); $('bigl').textContent = 'of the Earth is now lumber'; }
+  else { const rem = LAY[c].mass - S.taken[c]; $('big').textContent = rem > 0.5 ? fmt(rem)+' kg' : 'None'; $('bigl').textContent = LAY[c].left; }
+  const eq = [...EQUIV].reverse().find(e=>S.total>=e[0]);
+  $('equiv').textContent = eq ? `You have cut about ${fmt(S.total/eq[0])} × ${eq[1]} in lumber.` : 'Click the picture to swing your axe.';
+  const w = $('warn');
+  if (av <= 0 && S.lay < LAY.length){ w.hidden=false; w.textContent = c < 5 ? 'There is nothing left to cut here. Time to expand.' : 'Out of feedstock. Time for new research.'; }
+  else w.hidden = true;
+  for (const b of document.querySelectorAll('.gen')){
+    const i=+b.dataset.g, g=GENS[i], k=qty(i), cst=price(i,k);
+    $('gc'+i).textContent = Math.floor(S.n[i]).toLocaleString('en-US');
+    $('gp'+i).innerHTML = `Buy ${k} · <b>${fmt(cst)} kg</b> · +${fmt(genRate(i))} kg/s each` + (g.rep && S.n[i]>0 ? ` · +${(repRate()*100).toFixed(1)}% swarms/s` : '');
+    b.disabled = cst > S.lumber;
+  }
+  for (const b of document.querySelectorAll('.up')) b.disabled = UBY[b.dataset.u].cost > S.lumber;
+  for (let i=0;i<S.lay;i++){ const f=frac(i), el=$('ls'+i); if (!el) continue;
+    $('lb'+i).style.width=(f*100).toFixed(2)+'%';
+    el.innerHTML = f>=0.99999 ? 'All cut' : f>0 ? fmtPct(f)+' cut' : 'Untouched'; }
+  const u=$('unl'); if (u){ const st=stuck(), cst=unlockCost(); u.textContent = st ? `Make an offer · ${fmt(cst)} kg` : `${c<4?'Buy':c<5?'Secure':'Research'} · ${fmt(cst)} kg`; u.disabled = cst > S.lumber; }
+  drawScene();
+}
+function say(t){ S.log.unshift(t); S.log = S.log.slice(0,4); renderNews(); }
+function renderNews(){ $('news').innerHTML = S.log.map(t=>`<li>${t}</li>`).join(''); }
+function checkNews(){
+  for (const n of NEWS){
+    if (S.seen.includes(n.id)) continue;
+    const ok = n.at!=null ? S.total>=n.at : n.lay!=null ? S.lay>n.lay : n.dep ? (S.lay>n.dep[0] && frac(n.dep[0])>=n.dep[1]-1e-9) : S.n[SWARM]>1.0001;
+    if (ok){ S.seen.push(n.id); say(n.t); }
+  }
+  if (!S.won && S.total >= EARTH*0.999999){ S.won=true; showWin(); }
+}
+function showWin(){
+  const secs = Math.round((Date.now()-S.t0)/1000), h=Math.floor(secs/3600), m=Math.floor(secs%3600/60);
+  $('winTxt').textContent = `${fmt(EARTH)} kg of lumber, from one little woodlot to the inner core, in ${h?h+' h ':''}${m} min and ${S.clicks.toLocaleString('en-US')} chops.`;
+  $('win').hidden = false; $('winClose').focus();
+}
+
+/* ---------- input ---------- */
+function chop(x,y){
+  const got = take(1 + clickPct()*rate());
+  S.clicks++;
+  if (got > 0 && x!=null){
+    const f=document.createElement('div'); f.className='float num'; f.textContent='+'+fmt(got)+' kg';
+    f.style.left=x+'px'; f.style.top=y+'px'; $('wrap').appendChild(f); setTimeout(()=>f.remove(),900);
+  }
+  checkNews();
+}
+$('view').addEventListener('pointerdown', e=>{ const r=$('wrap').getBoundingClientRect(); chop(e.clientX-r.left, e.clientY-r.top); });
+$('view').addEventListener('keydown', e=>{ if (e.key==='Enter'||e.key===' '){ e.preventDefault(); const r=$('wrap').getBoundingClientRect(); chop(r.width/2, r.height/2); } });
+$('gens').addEventListener('click', e=>{ const b=e.target.closest('.gen'); if (b){ buyGen(+b.dataset.g); updateUI(); } });
+$('upgs').addEventListener('click', e=>{ const b=e.target.closest('.up'); if (b){ buyUpg(b.dataset.u); updateUI(); } });
+$('layers').addEventListener('click', e=>{ if (e.target.closest('#unl')){ unlock(); updateUI(); } });
+const AMTS = {amt1:1, amt10:10, amtmax:'max'};
+function setAmt(a){ S.amt=a; for (const id in AMTS) $(id).setAttribute('aria-pressed', String(AMTS[id]===a)); }
+for (const id in AMTS) $(id).addEventListener('click', ()=>{ setAmt(AMTS[id]); updateUI(); });
+let armed = null;
+$('reset').addEventListener('click', ()=>{
+  const b=$('reset');
+  if (!armed){ b.textContent='Click again to erase everything'; b.classList.add('danger'); armed=setTimeout(()=>{armed=null; b.textContent='Start over'; b.classList.remove('danger');},3000); return; }
+  clearTimeout(armed); armed=null; b.textContent='Start over'; b.classList.remove('danger');
+  S = fresh(); shopKey=''; SC.forEach(s=>s.shown=-1); instant(); checkNews(); save(); updateUI();
+});
+$('winClose').addEventListener('click', ()=>{ $('win').hidden=true; });
+
+/* ---------- save / loop ---------- */
+const KEY = 'lumberize-v2';
+const OLD_FOREST = [3e4,1e6,3e7,1e9,5e10,3e12];
+function save(){ S.last = Date.now(); try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+function valid(d){ return d && typeof d==='object' && Array.isArray(d.n) && Array.isArray(d.taken) && d.taken.length===LAY.length; }
+function load(){ try{ const d=JSON.parse(localStorage.getItem(KEY)); return valid(d)?d:null; }catch(e){ return null; } }
+function adopt(d){ S = Object.assign(fresh(), d); S.n = GENS.map((_,i)=>+d.n[i]||0); S.taken = LAY.map((_,i)=>+d.taken[i]||0);
+  // saves from before the forests got their real sizes: keep each stage's share cut
+  if (!d.bal){ OLD_FOREST.forEach((m,i)=>{ S.taken[i] = Math.min(1, S.taken[i]/m)*LAY[i].mass; }); S.total = S.taken.reduce((a,b)=>a+b,0); }
+  S.bal = 2; }
+function instant(){ const v=$('view'); v.classList.add('instant'); curScene=-1; drawScene(); requestAnimationFrame(()=>requestAnimationFrame(()=>v.classList.remove('instant'))); }
+let last = performance.now();
+function frame(now){ advance(Math.min((now-last)/1000, 1)); last = now; requestAnimationFrame(frame); }
+function start(d){
+  const saved = valid(d) ? d : load();
+  buildScenes();
+  if (saved){ adopt(saved); const away=Math.min((Date.now()-(S.last||Date.now()))/1000, 8*3600); if (away>5){ const before=S.total; advance(away); if (S.total>before) say(`While you were away, your crews cut ${fmt(S.total-before)} kg of lumber.`); } }
+  setAmt(S.amt||1); renderNews(); checkNews(); instant(); updateUI();
+  window.claude?.hot?.snapshot(()=>{ S.last=Date.now(); return S; });
+  setInterval(()=>{ updateUI(); checkNews(); }, 100);
+  setInterval(save, 5000);
+  document.addEventListener('visibilitychange', ()=>{ if (document.hidden) save(); else { const away=Math.min((Date.now()-S.last)/1000, 8*3600); if (away>2) advance(away); last=performance.now(); } });
+  addEventListener('pagehide', save);
+  requestAnimationFrame(frame);
+}
+window.__lg = {get:()=>S, set:v=>{S=v; shopKey=''; SC.forEach(s=>s.shown=-1);}, fresh, advance, rate, price, buyGen, buyUpg, unlock, nextVisible, unlockCost, UPG, GENS, LAY, genRate, upgVisible, avail};
+const hot = window.claude?.hot;
+hot ? hot.ready(start) : start(hot?.data ?? {});
+}
+</script>
+</body>
+</html>

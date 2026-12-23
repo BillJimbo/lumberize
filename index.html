@@ -26,6 +26,10 @@ header h1{font-size:clamp(30px,4vw,42px);color:#f4e6c8}
 .stats{display:flex;flex-wrap:wrap;gap:6px 28px}
 .stat b{display:block;font:700 clamp(20px,2.6vw,28px)/1.1 "Zilla Slab",Georgia,serif;color:#ffb27a}
 .stat span{font-size:13px;color:#d7c3a3}
+.snd{display:flex;align-items:center;gap:10px}
+.snd button{background:none;border:2px solid #7a5c40;border-radius:8px;padding:0 12px;min-height:44px;min-width:104px;font-size:14px;font-weight:600;color:#f4e6c8;cursor:pointer}
+.snd button[aria-pressed=false]{color:#bfa88a;border-style:dashed}
+.snd input{width:92px;height:44px;margin:0;accent-color:#ff5a1f;cursor:pointer}
 
 main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);max-width:1400px;margin:0 auto}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
@@ -109,6 +113,7 @@ footer button.danger{border-color:var(--acc);color:var(--acc);font-weight:700}
   <div class="stats">
     <div class="stat"><b id="lumber" class="num">0 kg</b><span>lumber in the yard</span></div>
     <div class="stat"><b id="rate" class="num">0 kg/s</b><span>cut per second</span></div>
+    <div class="snd"><button id="mute" aria-pressed="true">Sound on</button><input id="vol" type="range" min="0" max="100" step="5" aria-label="Volume"></div>
   </div>
 </header>
 <main>
@@ -293,15 +298,15 @@ function qty(i){ return S.amt==='max' ? Math.max(1,maxK(i)) : S.amt; }
 function buyGen(i){
   if (GENS[i].need >= S.lay) return;
   const k=qty(i), c=price(i,k); if (c > S.lumber) return;
-  S.lumber -= c; S.n[i] += k;
+  S.lumber -= c; S.n[i] += k; return true;
 }
-function buyUpg(id){ const u=UBY[id]; if (!u||has(id)||u.cost>S.lumber) return; S.lumber-=u.cost; S.u.push(id); }
+function buyUpg(id){ const u=UBY[id]; if (!u||has(id)||u.cost>S.lumber) return; S.lumber-=u.cost; S.u.push(id); return true; }
 const stuck = () => avail() <= 0 && S.lay < LAY.length && S.lumber < LAY[S.lay].cost;
 const nextVisible = () => S.lay < LAY.length && (frac(S.lay-1) >= 0.5 || stuck() || (S.lay >= EARTH_FROM && S.lumber >= LAY[S.lay].cost*0.25));
 const unlockCost = () => stuck() ? S.lumber : LAY[S.lay].cost;
 function unlock(){
   if (!nextVisible()) return; const c = unlockCost(); if (c > S.lumber) return;
-  S.lumber -= c; S.lay++; checkNews();
+  S.lumber -= c; S.lay++; checkNews(); return true;
 }
 function upgVisible(u){
   if (has(u.id)) return false;
@@ -462,7 +467,7 @@ function buildScenes(){
 let curScene = -1;
 function setCam(s,f){ s.cam.style.transform = `scale(${(1.12-0.12*f).toFixed(4)})`; }
 function setTrees(s,f){
-  const cut = Math.min(s.n, Math.floor(f*s.n+1e-9)); if (cut===s.shown) return; s.shown=cut;
+  const cut = Math.min(s.n, Math.floor(f*s.n+1e-9)); if (cut===s.shown) return; if (s.shown>=0 && cut>s.shown) Snd.fall(); s.shown=cut;
   s.order.forEach((k,j)=>{ const g=s.nodes[k]; g.firstElementChild.setAttribute('visibility', j<cut?'hidden':'visible'); g.lastElementChild.setAttribute('visibility', j<cut?'visible':'hidden'); });
 }
 function drawScene(){
@@ -485,6 +490,66 @@ function drawScene(){
   else { let t=0,m=0; for (let i=EARTH_FROM;i<LAY.length;i++){ t+=S.taken[i]; m+=LAY[i].mass; } setCam(s,t/m);
     for (const [i,,a,b] of s.rings) $('w'+i).setAttribute('d', sector(a,b,frac(i))); }
 }
+
+/* ---------- sound: all synthesized, starts on the first click or key ---------- */
+const SKEY = 'lumberize-sound';
+const Snd = {
+  ctx:null, on:true, vol:0.6, amb:{}, lastFall:0, nextBird:0, scene:-1,
+  load(){ try{ const d=JSON.parse(localStorage.getItem(SKEY)); if (d){ this.on=d.on!==false; if (d.vol>=0&&d.vol<=1) this.vol=+d.vol; } }catch(e){} },
+  store(){ try{ localStorage.setItem(SKEY, JSON.stringify({on:this.on, vol:this.vol})); }catch(e){} },
+  wake(){
+    if (!this.on) return;
+    if (!this.ctx){ const AC=window.AudioContext||window.webkitAudioContext; if (!AC) return; try{ this.build(new AC()); }catch(e){ this.ctx=null; return; } }
+    if (this.ctx.state!=='running' && !document.hidden) this.ctx.resume?.().catch(()=>{});
+  },
+  build(c){
+    this.ctx=c; this.scene=-1; this.nextBird=0; this.lastFall=0;
+    this.bus=c.createGain(); this.air=c.createBiquadFilter(); this.air.type='lowpass'; this.air.frequency.value=18000;
+    const comp=c.createDynamicsCompressor(); comp.threshold.value=-14; comp.ratio.value=6;
+    this.out=c.createGain(); this.out.gain.value=this.on?this.vol:0;
+    this.bus.connect(this.air).connect(comp).connect(this.out).connect(c.destination);
+    const len=c.sampleRate*4, b=this.buf=c.createBuffer(1,len,c.sampleRate), d=b.getChannelData(0);
+    for (let i=0;i<len;i++) d[i]=Math.random()*2-1;
+    // background layers, faded in and out by scene
+    const layer=(name,type,f,q,lfo,depth)=>{ const s=c.createBufferSource(), fl=c.createBiquadFilter(), sway=c.createGain(), g=c.createGain();
+      s.buffer=b; s.loop=true; fl.type=type; fl.frequency.value=f; fl.Q.value=q; sway.gain.value=1-depth; g.gain.value=0;
+      const o=c.createOscillator(), og=c.createGain(); o.frequency.value=lfo; og.gain.value=depth; o.connect(og).connect(sway.gain); o.start();
+      s.connect(fl).connect(sway).connect(g).connect(this.bus); s.start(); this.amb[name]=g.gain; };
+    layer('wind','lowpass',380,.5,.11,.45); layer('river','bandpass',1100,.6,.31,.15);
+    layer('surf','lowpass',650,.4,.09,.7); layer('rumble','lowpass',75,1.2,.07,.35);
+    const dg=c.createGain(); dg.gain.value=0; dg.connect(this.bus); this.amb.drone=dg.gain;
+    [55,55.35,82.5,110.4].forEach((f,i)=>{ const o=c.createOscillator(), g=c.createGain(); o.frequency.value=f; g.gain.value=[.4,.4,.2,.1][i]; o.connect(g).connect(dg); o.start(); });
+  },
+  live(){ return this.on && this.ctx && this.ctx.state!=='suspended' && !document.hidden; },
+  env(node,t,dur,g,pan){ const c=this.ctx, a=c.createGain(); a.gain.setValueAtTime(.0001,t); a.gain.exponentialRampToValueAtTime(g,t+.004); a.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    node.connect(a); if (pan&&c.createStereoPanner){ const p=c.createStereoPanner(); p.pan.value=pan; a.connect(p).connect(this.bus); } else a.connect(this.bus); },
+  tone(f,f2,dur,g,at=0,type='sine',pan=0){ const c=this.ctx, t=c.currentTime+at, o=c.createOscillator(); o.type=type; o.frequency.setValueAtTime(f,t); o.frequency.exponentialRampToValueAtTime(f2,t+dur*.8); this.env(o,t,dur,g,pan); o.start(t); o.stop(t+dur+.02); },
+  hiss(type,f,f2,q,dur,g,at=0,pan=0){ const c=this.ctx, t=c.currentTime+at, s=c.createBufferSource(), fl=c.createBiquadFilter(); s.buffer=this.buf; fl.type=type; fl.Q.value=q; fl.frequency.setValueAtTime(f,t); fl.frequency.exponentialRampToValueAtTime(f2,t+dur); s.connect(fl); this.env(fl,t,dur,g,pan); s.start(t,Math.random()*2); s.stop(t+dur+.02); },
+  wood(f,g,at=0){ this.tone(f,f*.99,.34,g,at); this.tone(f*3.9,f*3.8,.09,g*.35,at); }, // a marimba bar
+  chop(pan=0){ if (!this.live()) return; const v=.92+Math.random()*.16, s=this.scene;
+    if (s<=1){ this.hiss('bandpass',2400*v,900,1.1,.07,1.5,0,pan); this.tone(210*v,85,.15,1.2,0,'triangle',pan); this.hiss('highpass',3500,5000,.5,.05,.12,.04,pan); }
+    else if (s===2){ this.hiss('lowpass',1300*v,250,.8,.16,1,0,pan); this.tone(130*v,55,.2,1,0,'triangle',pan); }
+    else if (s===3){ this.tone(95*v,38,.32,.9,0,'triangle',pan); this.hiss('lowpass',700*v,120,.8,.25,.35,0,pan); }
+    else { this.tone(66*v,30,.45,.65,0,'triangle',pan); this.tone(178*v,170,.22,.25,0,'sine',pan); this.tone(455*v,440,.1,.1,0,'sine',pan); } },
+  fall(){ if (!this.live()) return; const now=this.ctx.currentTime; if (this.lastFall && now-this.lastFall < (this.scene===0?.9:1.8)) return; this.lastFall=now||.001;
+    const g=this.scene===0?1:.45, p=Math.random()*.9-.2;
+    for (let i=0;i<4;i++) this.tone(170+Math.random()*90,120,.07,.05*g,i*.075+Math.random()*.03,'sawtooth',p); // creak
+    this.hiss('bandpass',2600,700,.7,.5,.16*g,.22,p); this.tone(95,42,.3,.5*g,.6,'sine',p); this.hiss('lowpass',420,120,.7,.28,.45*g,.6,p); },
+  buy(){ if (!this.live()) return; this.wood(330,.3); this.wood(440,.3,.075); },
+  upgrade(){ if (!this.live()) return; for (let i=0;i<3;i++) this.hiss('bandpass',3000,2200,4,.03,.3,i*.045); [392,523,659].forEach((f,i)=>this.wood(f,.26,.15+i*.07)); },
+  expand(){ if (!this.live()) return; this.hiss('bandpass',900,160,.6,2.6,.3,.1); [262,330,392,523,659].forEach((f,i)=>this.wood(f,.3,i*.1)); this.tone(131,130,1.6,.16,.5); },
+  win(){ if (!this.live()) return; [262,330,392,523,392,523,659,784].forEach((f,i)=>this.wood(f,.3,i*.16)); [262,392,523,659].forEach(f=>this.tone(f,f,2.6,.12,1.35)); this.tone(65,64,3,.35,1.35); },
+  bird(){ const p=Math.random()*1.4-.7, f=2300+Math.random()*1500, n=2+Math.floor(Math.random()*4), up=Math.random()<.5; for (let i=0;i<n;i++) this.tone(f*(up?1:1.22),f*(up?1.25:1),.09,.14,i*.13,'sine',p); },
+  // called ten times a second: scene mix, how many birds are left, how much air is left
+  tick(sc,trees,air){
+    if (!this.ctx) return; const c=this.ctx, t=c.currentTime;
+    if (sc!==this.scene){ const m=[{wind:.1},{wind:.09,river:.045},{wind:.05,surf:.16},{drone:.04},{drone:.025,rumble:.4}][sc];
+      for (const k in this.amb) this.amb[k].setTargetAtTime(m[k]||0,t,this.scene<0?.6:1.2); this.scene=sc; }
+    this.air.frequency.setTargetAtTime(2200*Math.pow(18000/2200,air),t,.5);
+    if (sc<=2 && t>this.nextBird){ if (this.nextBird && trees>0 && Math.random()<trees && this.live()) this.bird(); this.nextBird=t+1.5+Math.random()*3.5; }
+  },
+  apply(){ if (this.ctx) this.out.gain.setTargetAtTime(this.on?this.vol:0,this.ctx.currentTime,.03); },
+};
 
 /* ---------- UI ---------- */
 let shopKey = '';
@@ -526,6 +591,8 @@ function updateUI(){
     el.innerHTML = f>=0.99999 ? 'All cut' : f>0 ? fmtPct(f)+' cut' : 'Untouched'; }
   const u=$('unl'); if (u){ const st=stuck(), cst=unlockCost(); u.textContent = st ? `Make an offer · ${fmt(cst)} kg` : `${c<4?'Buy':c<5?'Secure':'Research'} · ${fmt(cst)} kg`; u.disabled = cst > S.lumber; }
   drawScene();
+  const sc=curScene, trees = sc===0 ? 1-frac(0) : sc===1 ? 1-(frac(1)+frac(2))/2 : sc===2 ? .6*(1-(frac(3)+frac(4))/2) : 0;
+  Snd.tick(sc, trees, sc<3 ? 1 : 1-frac(7));
 }
 function say(t){ S.log.unshift(t); S.log = S.log.slice(0,4); renderNews(); }
 function renderNews(){ $('news').innerHTML = S.log.map(t=>`<li>${t}</li>`).join(''); }
@@ -535,7 +602,7 @@ function checkNews(){
     const ok = n.at!=null ? S.total>=n.at : n.lay!=null ? S.lay>n.lay : n.dep ? (S.lay>n.dep[0] && frac(n.dep[0])>=n.dep[1]-1e-9) : S.n[SWARM]>1.0001;
     if (ok){ S.seen.push(n.id); say(n.t); }
   }
-  if (!S.won && S.total >= EARTH*0.999999){ S.won=true; showWin(); }
+  if (!S.won && S.total >= EARTH*0.999999){ S.won=true; showWin(); Snd.win(); }
 }
 function showWin(){
   const secs = Math.round((Date.now()-S.t0)/1000), h=Math.floor(secs/3600), m=Math.floor(secs%3600/60);
@@ -547,6 +614,7 @@ function showWin(){
 function chop(x,y){
   const got = take(1 + clickPct()*rate());
   S.clicks++;
+  if (got > 0) Snd.chop(x!=null ? Math.max(-.6,Math.min(.6,x/$('wrap').clientWidth*1.2-.6)) : 0);
   if (got > 0 && x!=null){
     const f=document.createElement('div'); f.className='float num'; f.textContent='+'+fmt(got)+' kg';
     f.style.left=x+'px'; f.style.top=y+'px'; $('wrap').appendChild(f); setTimeout(()=>f.remove(),900);
@@ -555,12 +623,16 @@ function chop(x,y){
 }
 $('view').addEventListener('pointerdown', e=>{ const r=$('wrap').getBoundingClientRect(); chop(e.clientX-r.left, e.clientY-r.top); });
 $('view').addEventListener('keydown', e=>{ if (e.key==='Enter'||e.key===' '){ e.preventDefault(); const r=$('wrap').getBoundingClientRect(); chop(r.width/2, r.height/2); } });
-$('gens').addEventListener('click', e=>{ const b=e.target.closest('.gen'); if (b){ buyGen(+b.dataset.g); updateUI(); } });
-$('upgs').addEventListener('click', e=>{ const b=e.target.closest('.up'); if (b){ buyUpg(b.dataset.u); updateUI(); } });
-$('layers').addEventListener('click', e=>{ if (e.target.closest('#unl')){ unlock(); updateUI(); } });
+$('gens').addEventListener('click', e=>{ const b=e.target.closest('.gen'); if (b){ if (buyGen(+b.dataset.g)) Snd.buy(); updateUI(); } });
+$('upgs').addEventListener('click', e=>{ const b=e.target.closest('.up'); if (b){ if (buyUpg(b.dataset.u)) Snd.upgrade(); updateUI(); } });
+$('layers').addEventListener('click', e=>{ if (e.target.closest('#unl')){ if (unlock()) Snd.expand(); updateUI(); } });
 const AMTS = {amt1:1, amt10:10, amtmax:'max'};
 function setAmt(a){ S.amt=a; for (const id in AMTS) $(id).setAttribute('aria-pressed', String(AMTS[id]===a)); }
 for (const id in AMTS) $(id).addEventListener('click', ()=>{ setAmt(AMTS[id]); updateUI(); });
+function showSnd(){ const b=$('mute'); b.textContent = Snd.on ? 'Sound on' : 'Sound off'; b.setAttribute('aria-pressed', String(Snd.on)); $('vol').value = Math.round(Snd.vol*100); }
+for (const ev of ['pointerdown','keydown']) addEventListener(ev, ()=>Snd.wake(), true);
+$('mute').addEventListener('click', ()=>{ Snd.on=!Snd.on; if (Snd.on && !Snd.vol) Snd.vol=.6; Snd.wake(); Snd.apply(); Snd.store(); showSnd(); if (Snd.on) Snd.buy(); });
+$('vol').addEventListener('input', e=>{ Snd.vol=e.target.value/100; Snd.on=Snd.vol>0; Snd.wake(); Snd.apply(); Snd.store(); showSnd(); });
 let armed = null;
 $('reset').addEventListener('click', ()=>{
   const b=$('reset');
@@ -585,17 +657,17 @@ let last = performance.now();
 function frame(now){ advance(Math.min((now-last)/1000, 1)); last = now; requestAnimationFrame(frame); }
 function start(d){
   const saved = valid(d) ? d : load();
-  buildScenes();
+  buildScenes(); Snd.load(); showSnd();
   if (saved){ adopt(saved); const away=Math.min((Date.now()-(S.last||Date.now()))/1000, 8*3600); if (away>5){ const before=S.total; advance(away); if (S.total>before) say(`While you were away, your crews cut ${fmt(S.total-before)} kg of lumber.`); } }
   setAmt(S.amt||1); renderNews(); checkNews(); instant(); updateUI();
   window.claude?.hot?.snapshot(()=>{ S.last=Date.now(); return S; });
   setInterval(()=>{ updateUI(); checkNews(); }, 100);
   setInterval(save, 5000);
-  document.addEventListener('visibilitychange', ()=>{ if (document.hidden) save(); else { const away=Math.min((Date.now()-S.last)/1000, 8*3600); if (away>2) advance(away); last=performance.now(); } });
+  document.addEventListener('visibilitychange', ()=>{ if (document.hidden){ save(); Snd.ctx?.suspend?.(); } else { if (Snd.ctx) Snd.wake(); const away=Math.min((Date.now()-S.last)/1000, 8*3600); if (away>2) advance(away); last=performance.now(); } });
   addEventListener('pagehide', save);
   requestAnimationFrame(frame);
 }
-window.__lg = {get:()=>S, set:v=>{S=v; shopKey=''; SC.forEach(s=>s.shown=-1);}, fresh, advance, rate, price, buyGen, buyUpg, unlock, nextVisible, unlockCost, UPG, GENS, LAY, genRate, upgVisible, avail};
+window.__lg = {get:()=>S, set:v=>{S=v; shopKey=''; SC.forEach(s=>s.shown=-1);}, fresh, advance, rate, price, buyGen, buyUpg, unlock, nextVisible, unlockCost, UPG, GENS, LAY, genRate, upgVisible, avail, Snd};
 const hot = window.claude?.hot;
 hot ? hot.ready(start) : start(hot?.data ?? {});
 }

@@ -108,6 +108,7 @@ footer button.danger{border-color:var(--acc);color:var(--acc);font-weight:700}
 #win div{background:var(--hd);color:#f4e6c8;border-radius:14px;padding:28px;max-width:480px;text-align:center;border:3px solid var(--wood)}
 #win h2{font-size:40px;color:#ffb27a;margin-bottom:10px}
 #win button{margin-top:16px;background:var(--acc);border:0;border-radius:8px;padding:0 18px;min-height:44px;font-weight:700;color:#1b0d05;cursor:pointer}
+[data-skin="1"] :is([data-c^="9-"],[data-c^="10-"]),[data-whole="1"] :is([data-c^="11-"],[data-c^="12-"]){display:none}
 .scene.off,.crew.hid{display:none}.scene.off *,.crew.hid *{animation:none!important}
 [class^="a-"]{animation:0s linear infinite}
 .a-spin{animation:spin calc(2.4s/var(--sp,1)) linear infinite}.a-rspin{animation:spin calc(3.4s/var(--sp,1)) linear infinite reverse}
@@ -600,16 +601,19 @@ function drawGlobe(g){
   for (const k of ['land','ice','sand','lake']) if (g.el[k]) set(k, outline(SHAPES[k],g));
   if (g.el.wood){ let d=''; for (let j=0;j<g.wood;j++){ const [x,y,z]=proj(SEA[j]); if (z>-.12) d+=`M${(g.x+x*g.r).toFixed(1)} ${(g.y-y*g.r).toFixed(1)}h.01`; } set('wood',d); }
   if (g.el.c0){ const o=['','']; SHAPES.cloud.forEach((c,n)=>{ if (n>=g.clouds) return; c.forEach((p,k)=>{ const [x,y,z]=proj([p[0],p[1]+[0,.035,-.03][k%3],p[2]]); if (z>.1) o[k%2]+=`M${(g.x+x*g.r).toFixed(1)} ${(g.y-y*g.r).toFixed(1)}h${(5*z).toFixed(1)}`; }); }); set('c0',o[0]); set('c1',o[1]); }
-  if (g.el.t0){ const o=['','','','','']; FOREST.forEach((p,j)=>{ const [x,y,z]=proj(p); if (z>.06) o[j<g.planted?4:j<g.cut?3:j%3]+=`M${(g.x+x*g.r).toFixed(1)} ${(g.y-y*g.r).toFixed(1)}h.01`; }); o.forEach((d,i)=>set('t'+i,d)); }
+  if (g.el.t0){ const o=['','','','','']; FOREST.forEach((p,j)=>{ const [x,y,z]=proj(p); if (z>.06) o[j<g.reaped?3:j<g.planted?4:j<g.cut?3:j%3]+=`M${(g.x+x*g.r).toFixed(1)} ${(g.y-y*g.r).toFixed(1)}h.01`; }); o.forEach((d,i)=>set('t'+i,d)); }
   for (const e of g.pins){ const [x,y,z]=proj(e.p); e.el.setAttribute('visibility', z>.2?'visible':'hidden'); e.el.setAttribute('transform',`translate(${(g.x+x*g.r).toFixed(1)} ${(g.y-y*g.r).toFixed(1)}) scale(${Math.min(1,.45+z*.7).toFixed(2)})`); }
 }
+// no CO2, nothing green: grass dries out to bare earth as it runs down
+const mix = (a,b,f) => `rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*f)).join()})`;
+function dryLand(g,f){ const k=Math.round(f*100); if (k===g.dry) return; g.dry=k; const e=g.el.land[0]; e.style.fill=mix([143,185,108],[176,134,84],f); if (e.hasAttribute('stroke')) e.style.stroke=mix([111,154,80],[128,90,50],f); }
 function seaWood(g,f){ const n=Math.ceil(f*SEA.length); if (n!==g.wood){ g.wood=n; if (calm) drawGlobe(g); } }
 function turnGlobe(now){ // one turn every 80 seconds, about 30 redraws a second
   const g=SC[curScene]&&SC[curScene].globe; if (!g || calm || now-spinAt<30) return;
   spin -= Math.min(now-spinAt,100)*Math.PI*2/8e4; spinAt=now; drawGlobe(g);
 }
 const pin = ([a,b],html) => `<g class="pin" data-ll="${a},${b}">${html}</g>`;
-function findGlobe(s,o){ const el={}; s.el.querySelectorAll('[data-g3]').forEach(e=>(el[e.dataset.g3]=el[e.dataset.g3]||[]).push(e)); s.globe={...o, el, cut:0, planted:0, wood:0, clouds:99, pins:[...s.el.querySelectorAll('.pin')].map(e=>({el:e, p:unit(e.dataset.ll.split(',').map(Number))}))}; }
+function findGlobe(s,o){ const el={}; s.el.querySelectorAll('[data-g3]').forEach(e=>(el[e.dataset.g3]=el[e.dataset.g3]||[]).push(e)); s.globe={...o, el, cut:0, planted:0, reaped:0, wood:0, clouds:99, pins:[...s.el.querySelectorAll('.pin')].map(e=>({el:e, p:unit(e.dataset.ll.split(',').map(Number))}))}; }
 
 /* ---------- scenes ---------- */
 const SC = [];
@@ -745,7 +749,7 @@ function buildScenes(){
     <rect width="400" height="300" fill="#0f0a07"/>${starField(r)}
     <circle id="halo" cx="200" cy="150" r="118" fill="none" stroke="#8cc8ec" stroke-width="16" opacity=".45"/>
     <circle cx="200" cy="150" r="108" fill="url(#sea)"/>
-    <g clip-path="url(#gclip)"><path data-g3="wood" stroke="url(#grain)" stroke-width="27" stroke-linecap="round" fill="none"/><path data-g3="land" fill="#8fb96c" stroke="#6f9a50" stroke-width=".8"/><path data-g3="sand" fill="#dcc48a"/><path data-g3="lake" fill="#3a80bf"/>
+    <g clip-path="url(#gclip)"><path data-g3="wood" stroke="url(#grain)" stroke-width="33" stroke-linecap="round" fill="none"/><path data-g3="land" fill="#8fb96c" stroke="#6f9a50" stroke-width=".8"/><path data-g3="sand" fill="#dcc48a"/><path data-g3="lake" fill="#3a80bf"/>
     ${[...GREENS,'#c98a4b','#c2ea80'].map((c,i)=>`<path data-g3="t${i}" stroke="${c}" stroke-width="5" stroke-linecap="round" fill="none"/>`).join('')}
     <path data-g3="ice" fill="#f3f8fb"/><path data-g3="c0" stroke="#eef4f8" stroke-width="6" stroke-linecap="round" fill="none"/><path data-g3="c1" stroke="#fff" stroke-width="9" stroke-linecap="round" fill="none"/></g>
     <circle cx="200" cy="150" r="108" fill="url(#shade)"/>
@@ -765,9 +769,10 @@ function buildScenes(){
     <g transform="translate(200 150) scale(.62) translate(-200 -200)">
       ${rings.map(([i,c,a,b])=>`<path fill="${c}" fill-rule="evenodd" d="${sector(a,b,1,180)}"/><path id="w${i}" fill="url(#grain)" fill-rule="evenodd"/>`).join('')}
       <path fill="url(#grain)" fill-rule="evenodd" d="${sector(170,176,1,180)}"/>
-      <g clip-path="url(#half)"><circle cx="200" cy="200" r="176" fill="url(#sea)"/><g clip-path="url(#cclip)"><path data-g3="wood" stroke="url(#grain)" stroke-width="44" stroke-linecap="round" fill="none"/></g>
-      <path data-g3="land" fill="#8fbf5f"/><path id="landwood" data-g3="land" fill="url(#grain)"/><path data-g3="land" fill="#4a2408" fill-opacity=".2" stroke="#6b3f17" stroke-width="1.6"/><path id="icecap" data-g3="ice" fill="#f3f8fb"/></g>
+      <g clip-path="url(#half)"><circle cx="200" cy="200" r="176" fill="url(#sea)"/><g clip-path="url(#cclip)"><path data-g3="wood" stroke="url(#grain)" stroke-width="54" stroke-linecap="round" fill="none"/></g>
+      <path data-g3="land" fill="#8fbf5f"/><path id="landwood" data-g3="land" fill="url(#grain)"/><path id="coast" data-g3="land" fill="#4a2408" fill-opacity=".2" stroke="#6b3f17" stroke-width="1.6"/><path id="icecap" data-g3="ice" fill="#f3f8fb"/></g>
       <path d="M200 24V376" stroke="#2a1a0e" stroke-width="2.5"/>
+      <circle id="ball" cx="200" cy="200" r="176" fill="url(#grain)" visibility="hidden"/>
       <circle cx="200" cy="200" r="176" fill="url(#shade)"/>
       ${hutAt(200,25,.28)}
       ${[[13,0,0],[12,66,1],[11,124,1],[10,172,0],[9,175,0]].flatMap(([g,rad,inner])=>g===13?[]:(g===12?[90,42,138]:g===11?[90,60,120,30,150]:g===10?[75,285,125,235,48,312,150,210]:[100,260,62,298,138,222,86,274]).map((a,k)=>slot(g,k,`<g transform="translate(200 200) rotate(${a}) translate(0 ${-rad})">${inner?`<g transform="rotate(${-a}) translate(0 16)">${art(g)}</g>`:art(g)}</g>`))).join('')}
@@ -811,11 +816,16 @@ function drawScene(){
   else if (sc===4){ const f=frac(4); setCam(s,f);
     const cut=Math.floor(f*s.n); if (cut!==s.shown){ s.shown=cut; s.order.forEach((k,j)=>s.nodes[k].setAttribute('fill', j<cut?'#c98a4b':GREENS[k%3])); } }
   else if (sc===5){ const f5=frac(5), f6=frac(6), f7=frac(7), f8=frac(8); setCam(s,(f5+f6+f7+f8)/4); seaWood(s.globe,f8);
-    const cut=Math.floor(f5*s.n), pl=Math.floor(f6*s.n), key=cut*1e4+pl;
-    if (key!==s.shown){ s.shown=key; s.globe.cut=cut; s.globe.planted=pl; if (calm) drawGlobe(s.globe); }
+    const cut=Math.floor(f5*s.n), pl=Math.floor(Math.min(1,f6*2)*s.n), rp=Math.floor(Math.max(0,f6*2-1)*s.n), key=[cut,pl,rp].join(); // replant first, then harvest it all
+    dryLand(s.globe,f6);
+    if (key!==s.shown){ s.shown=key; s.globe.cut=cut; s.globe.planted=pl; s.globe.reaped=rp; if (calm) drawGlobe(s.globe); }
     $('halo').setAttribute('opacity', (0.45*(1-f7)).toFixed(3)); s.globe.clouds=Math.ceil(CLOUD.length*(1-f7)); }
   else { let t=0,m=0; for (let i=EARTH_FROM;i<LAY.length;i++){ t+=S.taken[i]; m+=LAY[i].mass; } setCam(s,t/m);
-    for (const [i,,a,b] of s.rings) $('w'+i).setAttribute('d', sector(a,b,frac(i),180)); seaWood(s.globe,frac(8)); $('landwood').setAttribute('opacity',frac(9).toFixed(3)); $('icecap').setAttribute('opacity',(1-frac(8)).toFixed(3)); }
+    for (const [i,,a,b] of s.rings) $('w'+i).setAttribute('d', sector(a,b,frac(i),180)); seaWood(s.globe,frac(8)); dryLand(s.globe,frac(6)); $('landwood').setAttribute('opacity',frac(9).toFixed(3)); $('coast').setAttribute('opacity',(1-frac(9)).toFixed(3));
+    // finished crust: smooth wood, surface rigs packed away. finished core: the cut closes too
+    const skin = frac(8)>.9999 && frac(9)>.9999, whole = skin && [10,11,12].every(i=>frac(i)>.9999);
+    s.cam.dataset.skin = +skin; s.cam.dataset.whole = +whole; $('ball').setAttribute('visibility', whole?'visible':'hidden');
+    $('icecap').setAttribute('opacity',(1-frac(8)).toFixed(3)); }
   drawCrew(s, Math.max(0, sc<5 ? s.shown : 0));
 }
 

@@ -74,24 +74,28 @@ main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);max-width
 #shop h2{font-size:26px;margin:18px 0 10px}
 #shop h2:first-child{margin-top:0}
 .head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.head{margin-top:18px}#shop .head h2{margin:0}.head{margin-bottom:10px}
 .seg{display:inline-flex;border:2px solid var(--ink);border-radius:8px;overflow:hidden}
 .seg button{background:none;border:0;padding:0 14px;min-height:40px;font-weight:700;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #gens,#upgs{display:grid;gap:8px}
-.gen{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;text-align:left;background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:10px 14px;cursor:pointer;width:100%}
+.gen{display:grid;grid-template-columns:64px minmax(0,1fr) auto;align-items:center;gap:2px 12px;text-align:left;background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:10px 14px;cursor:pointer;width:100%}
 .gen:not(:disabled):hover{border-color:var(--acc)}
 .gen:disabled{cursor:default;opacity:.55}
 .gen .t{font-weight:700;font-size:17px}
 .gen .d{color:var(--mute);font-size:14px}
-.gen .c{grid-row:1/4;grid-column:2;align-self:center;font:700 34px/1 "Zilla Slab",Georgia,serif;color:var(--wood)}
+.ic{display:block;overflow:visible}
+.gen .ic{grid-row:1/4;grid-column:1}.gen .t,.gen .d,.gen .p{grid-column:2}
+.gen .c{grid-row:1/4;grid-column:3;align-self:center;font:700 34px/1 "Zilla Slab",Georgia,serif;color:var(--wood)}
 .gen .p{font-size:14px}
 .gen .p b{color:var(--acc)}
 #upgs{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
 #upgs:empty::after{content:"Nothing to buy yet. Keep chopping.";color:var(--mute)}
-.up{text-align:left;background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer;min-height:44px}
+.up{display:grid;grid-template-columns:44px minmax(0,1fr);gap:0 12px;align-content:center;align-items:center;text-align:left;background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer;min-height:44px}
 .up:not(:disabled):hover{border-color:var(--acc)}
 .up:disabled{opacity:.55;cursor:default}
-.up b{display:block}
+.up .ic{grid-row:1/4}.up b,.up span,.up em{grid-column:2}
+.up b{display:block;line-height:1.25}
 .up span{display:block;font-size:13px;color:var(--mute)}
 .up em{font-style:normal;font-size:14px;font-weight:700;color:var(--acc)}
 
@@ -104,7 +108,38 @@ footer button.danger{border-color:var(--acc);color:var(--acc);font-weight:700}
 #win div{background:var(--hd);color:#f4e6c8;border-radius:14px;padding:28px;max-width:480px;text-align:center;border:3px solid var(--wood)}
 #win h2{font-size:40px;color:#ffb27a;margin-bottom:10px}
 #win button{margin-top:16px;background:var(--acc);border:0;border-radius:8px;padding:0 18px;min-height:44px;font-weight:700;color:#1b0d05;cursor:pointer}
-@media(prefers-reduced-motion:reduce){.float{animation:none;opacity:0}.scene,.cam,#planet{transition:none}.smoke{animation:none;opacity:.4}}
+.scene.off,.crew.hid{display:none}.scene.off *,.crew.hid *{animation:none!important}
+[class^="a-"]{animation:0s linear infinite}
+.a-spin{animation:spin calc(2.4s/var(--sp,1)) linear infinite}.a-rspin{animation:spin calc(3.4s/var(--sp,1)) linear infinite reverse}
+.a-swing{animation:swing calc(1.3s/var(--sp,1)) ease-in infinite}.a-buzz{animation:buzz .16s linear infinite}
+.a-bob{animation:bob calc(.5s/var(--sp,1)) ease-in-out infinite alternate}.a-float{animation:bob 2.2s ease-in-out infinite alternate}
+.a-feed{animation:feed calc(2.2s/var(--sp,1)) ease-in-out infinite alternate}.a-boom{animation:boom calc(1.9s/var(--sp,1)) ease-in-out infinite alternate}
+.a-pump{animation:pump calc(1.1s/var(--sp,1)) ease-in-out infinite alternate}.a-sway{animation:pump 1.7s ease-in-out infinite alternate}.a-tilt{animation:pump 3s ease-in-out infinite alternate}
+.a-drill{animation:drill calc(.7s/var(--sp,1)) ease-in-out infinite alternate}.a-blink{animation:blink 3.6s steps(1) infinite}.a-scan{animation:pulse 1.4s ease-in-out infinite alternate}
+.a-pulse{animation:pulse calc(.9s/var(--sp,1)) ease-in-out infinite alternate}.a-grow{animation:grow calc(3.6s/var(--sp,1)) ease-out infinite}
+.a-bubble{animation:bubble 2.1s linear infinite}.a-chip{animation:chip .45s linear infinite}.a-chip.c1{--cy:5px}.a-chip.c2{--cy:-9px}
+.a-orbit{animation:spin var(--od,40s) linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes swing{0%,100%{transform:rotate(-78deg)}45%{transform:rotate(-92deg)}62%,72%{transform:rotate(24deg)}}
+@keyframes buzz{50%{transform:translate(.5px,-.7px)}}
+@keyframes bob{to{transform:translateY(-1.6px)}}
+@keyframes feed{from{transform:translateX(-3px)}to{transform:translateX(4px)}}
+@keyframes boom{from{transform:rotate(-9deg)}to{transform:rotate(11deg)}}
+@keyframes pump{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
+@keyframes drill{to{transform:translateY(5px)}}
+@keyframes blink{50%{opacity:.15}}
+@keyframes pulse{from{opacity:.45}to{opacity:1}}
+@keyframes grow{0%{transform:scale(.1)}70%,92%{transform:scale(1);opacity:1}100%{transform:scale(1);opacity:0}}
+@keyframes bubble{to{transform:translateY(-12px);opacity:0}}
+@keyframes chip{to{transform:translate(12px,var(--cy,-3px));opacity:0}}
+@keyframes legs{to{transform:translateX(-2.4px)}}
+.vest,.hat,.hiviz .cap{display:none}.hiviz .vest,.hiviz .hat{display:inline}
+.walk .leg{animation:legs .16s linear infinite alternate}.walk .l2{animation-direction:alternate-reverse}
+.walk .a-swing,.rest .a-swing,.rest .a-buzz,.walk .a-buzz{animation-play-state:paused}.walk .a-chip,.rest .a-chip{display:none}
+.none .ic *{animation-play-state:paused!important}
+.hit{position:absolute;width:64px;height:64px;margin:-46px 0 0 -58px;pointer-events:none;transform-origin:15% 85%;animation:hit .28s ease-in forwards}
+@keyframes hit{0%{transform:rotate(-70deg)}55%{transform:rotate(12deg);opacity:1}100%{transform:rotate(4deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){[class^="a-"],.leg{animation:none!important}.hit{display:none}.float{animation:none;opacity:0}.scene,.cam,#planet{transition:none}.smoke{animation:none;opacity:.4}}
 </style>
 </head>
 <body>
@@ -361,6 +396,112 @@ function sector(r0,r1,f){
 const GREENS = ['#2f7a34','#3a8a3c','#276b2c'];
 const starField = r => Array.from({length:60},()=>`<circle cx="${(r()*400).toFixed(0)}" cy="${(r()*300).toFixed(0)}" r="${(r()*1.2+.3).toFixed(1)}" fill="#fff" opacity=".7"/>`).join('');
 
+/* ---------- workers and machines: feet at 0,0, about 48 wide and 36 tall, facing right ---------- */
+const SHIRTS = ['#b8402e','#2f5f9e','#7a3f8c','#c2762b','#2e7d6b'];
+const at = (x,y,html,s=1,a=0) => `<g transform="translate(${(+x).toFixed(1)} ${(+y).toFixed(1)})${a?` rotate(${a})`:''}${s!==1?` scale(${s})`:''}">${html}</g>`;
+const an = (cls,html,dl=0) => `<g class="a-${cls}"${dl?` style="animation-delay:${-dl}s"`:''}>${html}</g>`;
+const cog = (r,n,c) => { let d=''; for (let i=0;i<n*2;i++){ for (const o of [.12,.88]){ const t=(i+o)*Math.PI/n, q=i%2?r*.78:r; d+=`${d?'L':'M'}${(q*Math.cos(t)).toFixed(1)} ${(q*Math.sin(t)).toFixed(1)}`; } } return `<path d="${d}Z" fill="${c}"/>`; };
+const logEnd = (x,y,r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#e0ad72" stroke="#7a4a1d" stroke-width="1.2"/><circle cx="${x}" cy="${y}" r="${r*.4}" fill="none" stroke="#a86d35" stroke-width=".8"/>`;
+const puff = (x,y,r=3.5) => [0,1.4,2.7].map(d=>`<circle class="smoke" cx="${x}" cy="${y}" r="${r}" fill="#e6e2dc" style="animation-delay:-${d}s"/>`).join('');
+function person(tool,i=0){
+  return `<ellipse cy="0" rx="8" ry="1.8" fill="#000" opacity=".18"/>
+  <path class="leg" d="M-2.4 -9V-.8H.4" stroke="#33465f" stroke-width="3.6" fill="none"/><path class="leg l2" d="M2.4 -9V-.8H5.2" stroke="#263850" stroke-width="3.6" fill="none"/>
+  <rect x="-5.4" y="-20" width="10.8" height="12.5" rx="3" fill="${SHIRTS[i%5]}"/><path d="M-5.4 -16.5H5.4M-5.4 -12H5.4M-1.8 -20V-7.5M2 -20V-7.5" stroke="#000" stroke-opacity=".28" stroke-width="1.1"/>
+  <g class="vest"><rect x="-5.4" y="-20" width="10.8" height="12.5" rx="3" fill="#ff7a1a"/><path d="M-5.4 -13H5.4M-2.6 -20V-7.5M2.6 -20V-7.5" stroke="#f4ff7a" stroke-width="1.7"/></g>
+  <circle cx=".6" cy="-24.6" r="4.6" fill="#ecb98c"/><path d="M-3 -24.5Q-2.4 -18.6 2 -19Q5.6 -20 5.2 -24Q2 -22.4 -3 -24.5Z" fill="${['#5a3418','#a8672e','#2f2119'][i%3]}"/><circle cx="3" cy="-25.6" r=".8" fill="#2a1a0e"/>
+  <path class="cap" d="M-4.6 -26Q-4 -31.4 .8 -31.4T5.8 -26Z" fill="#2f6b3a"/><path class="hat" d="M-4.8 -26Q-4.6 -32 .8 -32T5.6 -26.4H8.4V-25H-4.8Z" fill="#ffd21f"/>${tool}`;
+}
+const AXE = `<g transform="translate(1.5 -16)"><g class="a-swing"><path d="M0 0L9 -1" stroke="#ecb98c" stroke-width="3" stroke-linecap="round"/><path d="M4 0L20 -2" stroke="#8a5a2c" stroke-width="2"/><path d="M17 -3L22 -3.4L24 4Q20.5 5.4 17.6 3.6Z" fill="#cfd6dc" stroke="#7d8790" stroke-width=".7"/></g></g>`;
+const SAW = `<g transform="translate(0 -13)"><g class="a-buzz"><path d="M0 -2L7 1M1 -4L10 -2" stroke="#ecb98c" stroke-width="2.8" stroke-linecap="round"/><path d="M12 -1.6H25Q27 0 25 1.8H12Z" fill="#bcc5cc" stroke="#59636b" stroke-width=".9" stroke-dasharray="1.6 1"/><rect x="4" y="-3.6" width="9.5" height="7" rx="1.6" fill="#ff5a1f"/><path d="M5 -3.6Q8 -7.4 12 -3.6" stroke="#2a2a2a" stroke-width="1.6" fill="none"/></g>
+  ${[0,.15,.3].map((d,i)=>`<circle class="a-chip c${i}" cx="22" cy="2" r="1.3" fill="#f0c88e" style="animation-delay:-${d}s"/>`).join('')}</g>`;
+const wheel = (x,r=4) => at(x,-r,`<circle r="${r}" fill="#26211e"/>${an('spin',`<path d="M${-r*.6} 0H${r*.6}M0 ${-r*.6}V${r*.6}" stroke="#c9c2b8" stroke-width="1.3"/>`)}`);
+const DRAW = [
+  i => person(AXE,i),
+  i => person(SAW,i+1),
+  // sawmill
+  () => `<ellipse cy="0" rx="25" ry="2.4" fill="#000" opacity=".16"/>${puff(-13,-33)}<rect x="-16" y="-33" width="6" height="14" fill="#7a6f66"/><rect x="-22" y="-20" width="27" height="20" fill="#9a6433"/><path d="M-22 -15H5M-22 -10H5M-22 -5H5" stroke="#744820" stroke-width="1.1"/><path d="M-25 -19L-8.5 -30L8 -19Z" fill="#a33a26"/><rect x="-17" y="-12" width="7" height="12" fill="#4a2c14"/>
+    ${at(13,-9,an('spin',cog(8.5,11,'#cdd5da')+'<circle r="2" fill="#59636b"/>'))}${an('feed','<rect x="5" y="-8" width="17" height="5" rx="2.4" fill="#b87a3e"/><ellipse cx="22" cy="-5.5" rx="1.6" ry="2.5" fill="#f0c88e"/>')}<path d="M3 -2.6H25M6 -2.6V0M22 -2.6V0" stroke="#59636b" stroke-width="1.6"/>`,
+  // logging truck
+  () => `<ellipse cy="0" rx="25" ry="2" fill="#000" opacity=".18"/>${an('bob',`<rect x="-24" y="-8" width="34" height="3" fill="#3b3530"/>${[[-19,-11],[-12,-11],[-5,-11],[2,-11],[-15.5,-17],[-8.5,-17],[-1.5,-17]].map(p=>logEnd(...p,3.4)).join('')}<path d="M-23.5 -8V-20M6 -8V-20" stroke="#59636b" stroke-width="1.5"/><path d="M9 -5V-22H17Q19 -22 20 -14L24 -12.5V-5Z" fill="#c8342a"/><path d="M12 -19.5H16.5L18 -13.5H12Z" fill="#bfe3f2"/><rect x="9" y="-29" width="2" height="8" fill="#8d959b"/><rect x="22.5" y="-9.5" width="2" height="2.5" fill="#ffe08a"/>`)}${[-19,-11,1,17].map(x=>wheel(x)).join('')}`,
+  // harvester
+  () => `<ellipse cy="0" rx="22" ry="2.2" fill="#000" opacity=".18"/><rect x="-20" y="-8" width="28" height="8" rx="4" fill="#2b2724"/><g>${[-15,-6,3].map(x=>at(x,-4,an('spin','<circle r="2.6" fill="#8d959b"/><path d="M-2.6 0H2.6" stroke="#2b2724"/>'))).join('')}</g><path d="M-20 -8V-17H-8V-26H4V-8Z" fill="#f0b41c"/><path d="M-6 -23.5H2V-15H-6Z" fill="#bfe3f2"/><rect x="-18" y="-22" width="2.5" height="6" fill="#59636b"/>
+    ${at(2,-15,an('boom','<path d="M0 0L9 -13L18 -7" stroke="#d1930c" stroke-width="3.4" fill="none" stroke-linejoin="round"/><rect x="15.5" y="-8" width="5" height="7" rx="1" fill="#59636b"/><rect x="17" y="-19" width="3" height="26" rx="1.5" fill="#8a5a2c"/><path d="M12.5 -14L18.5 -25L24.5 -14Z" fill="#3a8a3c"/>'))}`,
+  // timber multinational
+  () => `<ellipse cy="0" rx="20" ry="2.4" fill="#000" opacity=".18"/><rect x="-17" y="-20" width="14" height="20" fill="#54718c"/><rect x="-5" y="-34" width="17" height="34" fill="#7f9db5"/><rect x="7" y="-34" width="5" height="34" fill="#64839c"/>${[-30,-24.5,-19,-13.5].map((y,i)=>`<g class="a-blink" style="animation-delay:-${i*.9}s"><rect x="-3" y="${y}" width="3" height="3" fill="#ffe08a"/><rect x="2" y="${y}" width="3" height="3" fill="#ffe08a"/></g>`).join('')}<path d="M-14 -16H-6M-14 -11H-6M-14 -6H-6" stroke="#bfe3f2" stroke-width="2"/><rect x="0" y="-8" width="5" height="8" fill="#2b3b49"/>${at(3.5,-34,an('bob','<path d="M-3.5 0L0 -5L3.5 0ZM-2.8 -2.6L0 -7L2.8 -2.6Z" fill="#46a046"/>'))}<g class="a-feed">${logEnd(15,-3,3)}${logEnd(20.5,-3,3)}</g>`,
+  // satellite, scanning downward
+  () => `<g class="a-scan"><path d="M0 -20L-11 2H11Z" fill="#ff6a4a" opacity=".45"/></g>${an('tilt','<path d="M-23 -28H-7V-20H-23ZM7 -28H23V-20H7Z" fill="#2f62ad" stroke="#a9c6ea" stroke-width=".9"/><path d="M-17.6 -28V-20M-12.3 -28V-20M12.3 -28V-20M17.6 -28V-20M-7 -24H7" stroke="#a9c6ea" stroke-width=".9"/><rect x="-5" y="-31" width="10" height="13" rx="1.5" fill="#d8b35a"/><path d="M-5 -18Q0 -12 5 -18Z" fill="#e8ecef"/><path d="M0 -31V-36" stroke="#e8ecef" stroke-width="1.2"/><circle class="a-blink" cy="-36.5" r="1.5" fill="#ff5a1f"/>')}`,
+  // plantation tractor
+  () => `<ellipse cy="0" rx="24" ry="2" fill="#000" opacity=".16"/>${[-21,-14,17.5,23].map((x,i)=>at(x,0,an('grow','<path d="M0 0V-9" stroke="#6b4423" stroke-width="1.6"/><path d="M-4.5 -5L0 -15L4.5 -5Z" fill="#46a046"/>',i*.8))).join('')}${an('bob','<path d="M-9 -6V-13H-1V-22H9V-6Z" fill="#2f9a4a"/><path d="M1 -19.5H7V-13H1Z" fill="#d6f0f8"/><path d="M-1 -23.5H10.5" stroke="#1f6b32" stroke-width="2.6"/><rect x="-7.5" y="-19" width="1.8" height="6" fill="#59636b"/>')}${wheel(-6,3.4)}${wheel(6,5.4)}`,
+  // sky grove
+  () => an('float',`<g fill="#fff" opacity=".9"><ellipse cx="-13" cy="-3" rx="9" ry="3.6"/><ellipse cx="12" cy="-2" rx="11" ry="4"/><ellipse cy="-4" rx="10" ry="4.5"/></g><path d="M-18 -11H18Q12 -3 0 -2Q-12 -3 -18 -11Z" fill="#8a6a48"/><ellipse cy="-11.5" rx="18.5" ry="3.2" fill="#7fc25e"/>${[[-10,.32],[9,.36],[0,.44]].map(([x,s])=>`<g transform="translate(${x} -11) scale(${s})"><rect x="-2.5" y="-11" width="5" height="11" fill="#6b4423"/><path d="M-16 -9L0 -35L16 -9Z" fill="#2f7a34"/><path d="M-13 -24L0 -52L13 -24Z" fill="#47a247"/></g>`).join('')}`),
+  // kelp-timber rig
+  () => `<path d="M-15 0L-12 -15M15 0L12 -15M-14 -4L12 -14M14 -4L-12 -14" stroke="#8d959b" stroke-width="2.2"/><rect x="-19" y="-18" width="38" height="4" fill="#e0a51e"/><rect x="-16" y="-26" width="12" height="8" fill="#d8dde0"/><rect x="-14" y="-24" width="3" height="3" fill="#2b6cb0"/>${at(4,-24,an('pump','<path d="M-9 -2L11 1" stroke="#c8342a" stroke-width="3"/><path d="M9 -1V9" stroke="#59636b" stroke-width="1.6"/>'))}<path d="M1 -18L4 -25L7 -18Z" fill="#59636b"/>${[-22,-8,7,21].map((x,i)=>at(x,3,an('sway','<path d="M0 0Q-4 -5 0 -9T0 -17" stroke="#3f9a5a" stroke-width="2.6" fill="none" stroke-linecap="round"/>',i*.5),.8)).join('')}<path d="M-25 1Q-20 -3 -15 1T-5 1T5 1T15 1T25 1V4H-25Z" fill="#4a90c8"/>`,
+  // stone lignifier
+  () => `<path d="M-12 0L-3 -33H3L12 0M-9.5 -9H9.5M-7 -18H7M-9.5 -9L7 -18M-7 -18L4.5 -27" stroke="#e0a51e" stroke-width="2" fill="none"/>${an('drill','<rect x="-2" y="-28" width="4" height="22" fill="#8d959b"/><path d="M-4.5 -8H4.5L0 4Z" fill="#cdd5da"/><path d="M-3.3 -5.5L3 -3.5M-2 -2.5L1.8 -1" stroke="#59636b"/>')}<path d="M-23 0L-19 -7L-13 -6L-11 0Z" fill="#8a8f94"/><path d="M-19 -7L-16 -3L-11 0H-23Z" fill="#6d7277"/><g class="a-feed"><rect x="11" y="-4" width="12" height="4" rx="1" fill="#c98a4b"/><path d="M12 -2H22" stroke="#8a5a2c" stroke-width=".8"/></g>`,
+  // magma pulper
+  () => `${puff(-8,-31,3)}<rect x="-11" y="-32" width="5" height="9" fill="#59636b"/><path d="M-18 0L-14 -5H14L18 0Z" fill="#3b3530"/><rect x="-17" y="-26" width="34" height="22" rx="9" fill="#5b5450"/><path d="M-17 -15H17" stroke="#3b3530" stroke-width="1.5"/><circle cx="-7" cy="-15" r="6.5" fill="#2b2320"/><circle class="a-pulse" cx="-7" cy="-15" r="5" fill="#ff8a2a"/>${at(8,-15,an('spin',cog(7.5,8,'#e0a51e')+'<circle r="2.4" fill="#3b3530"/>'))}${[0,.7,1.4].map((d,i)=>`<circle class="a-bubble" cx="${-10+i*3}" cy="-13" r="1.3" fill="#ffe08a" style="animation-delay:-${d}s"/>`).join('')}`,
+  // iron xylem reactor
+  () => `<path d="M-13 0H13L8 -6H-8Z" fill="#3b4650"/>${at(0,-19,`<circle r="17" fill="#26313a"/>${an('spin','<circle r="14.5" fill="none" stroke="#9fb3c4" stroke-width="3" stroke-dasharray="15 7.770"/>')}${an('rspin','<circle r="9.7" fill="none" stroke="#c98a4b" stroke-width="2.8" stroke-dasharray="10 5.2"/>')}<circle class="a-pulse" r="5.6" fill="#ffd77a"/><circle r="2.6" fill="none" stroke="#a86d35"/>`)}`,
+  // chipper
+  () => `<g class="a-buzz"><path d="M-21 -29L-7 -22V-11L-21 -16Z" fill="#d1930c"/><rect x="-9" y="-24" width="20" height="18" rx="2.5" fill="#ff5a1f"/><path d="M4 -24L8 -33L15 -34L16 -30L11 -29L10 -24Z" fill="#c23f10"/><circle cx="1" cy="-15" r="5.6" fill="#3b2015"/>${at(1,-15,an('spin','<path d="M-5 0H5M0 -5V5" stroke="#e8ecef" stroke-width="2.2"/>'))}</g><rect x="-20" y="-20" width="10" height="4" rx="2" fill="#8a5a2c"/>${wheel(-3,4)}${wheel(8,4)}${[0,.15,.3].map((d,i)=>`<rect class="a-chip c${i}" x="16" y="-33" width="2.6" height="1.7" fill="#f0c88e" style="animation-delay:-${d}s"/>`).join('')}`,
+];
+const icon = (i,size) => `<svg class="ic" viewBox="${i<2?'-13 -34 41 35':'-26 -38 52 42'}" width="${size}" height="${(size*42/52).toFixed(0)}" aria-hidden="true">${DRAW[i](0)}</svg>`;
+function upIcon(u){
+  if (u.gen!=null) return icon(u.gen,44);
+  if (u.rep) return icon(SWARM,44);
+  const g = u.click ? at(-9,-9,`<g transform="scale(1.5)">${AXE.replace('translate(1.5 -16)','translate(0 0)').replace('#cfd6dc',axeColor(u.id))}</g>`)
+    : u.id==='m1' ? `<g class="hiviz">${at(0,2,person('',0),1.25)}</g>` : at(0,-17,an('spin',cog(15,10,'#c98a4b')+'<circle r="9" fill="none" stroke="#8a5a2c" stroke-width="1.5"/><circle r="4" fill="#8a5a2c"/>'));
+  return `<svg class="ic" viewBox="-26 -38 52 42" width="44" height="36" aria-hidden="true">${g}</svg>`;
+}
+const axeColor = id => ({axe1:'#eef3f6', axe2:'#ff8a3a', axe3:'#8ff0ff'})[id] || '#aeb6bc';
+
+const SHIP = at(0,0,`<path d="M-22 -5H22L17 3H-18Z" fill="#a33a26"/><rect x="-18" y="-15" width="8" height="10" fill="#f4efe4"/><rect x="-16" y="-19" width="4" height="4" fill="#ffd21f"/>${[[-5,-7],[1,-7],[7,-7],[13,-7],[-2,-12],[4,-12],[10,-12]].map(p=>logEnd(...p,2.8)).join('')}`,.62);
+// how many of each operation to show in the scenery
+const SHOW_AT = [1,2,4,8,15,30,60,100];
+const crewSize = n => { let k=0; while (k<SHOW_AT.length && n>=SHOW_AT[k]) k++; return k; };
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const slot = (g,k,html) => `<g class="crew hid" data-c="${g}-${k}" >${html}</g>`; // k-th machine of operation g
+const drive = (path,dur,off,turn='auto') => calm ? '' : `<animateMotion dur="${dur}s" begin="-${off}s" repeatCount="indefinite" rotate="${turn}" path="${path}"/>`;
+const roam = (g,n) => Array.from({length:n},(_,k)=>`<g class="crew w hid" data-c="${g}-${k}" >${DRAW[g](k)}</g>`).join('');
+
+// workers who walk from one standing tree to the next
+function setUpWalkers(s){
+  s.walk = [...s.cam.querySelectorAll('.w')].map((el,j)=>({el, j, k:-1, busy:false, x:s.gate[0], y:s.gate[1]}));
+  s.rank = []; s.order.forEach((k,j)=>s.rank[k]=j);
+}
+function sendWalkers(s,cut){
+  const used = new Set(s.walk.filter(w=>w.on && w.k>=0 && s.rank[w.k]>=cut).map(w=>w.k));
+  for (const w of s.walk){
+    if (!w.on || w.busy) continue;
+    if (w.k>=0 && s.rank[w.k]>=cut) continue;
+    let k=-1; for (let t=0;t<s.n-cut;t++){ const c=s.order[cut+(w.j*s.stride+t)%(s.n-cut)]; if (!used.has(c)){ k=c; break; } }
+    if (k<0 && w.k===-2) continue; // already resting
+    let x,y,z; if (k>=0){ used.add(k); const p=s.pos[k]; z=s.size(p); x=p[0]-(w.el.dataset.c.startsWith('1-')?25:20)*z; y=p[1]+1.5; }
+    else { x=s.gate[0]+14+(w.j%6)*s.rest; y=s.gate[1]+16+Math.floor(w.j/6)*s.rest*.6; z=s.size([x,y]); k=-2; }
+    if (k>=0 && s.kind==='tree') s.nodes[k].after(w.el); else s.nodes[0].parentNode.append(w.el);
+    w.el.setAttribute('transform',`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${z.toFixed(3)})`);
+    w.el.classList.toggle('rest', k<0);
+    const d=Math.hypot(x-w.x,y-w.y), f=x<w.x-2?-1:1;
+    if (!calm && w.el.animate && d>1){
+      w.busy=true; w.el.classList.add('walk'); const T=(a,b)=>`translate(${a}px,${b}px) scale(${z*f},${z})`;
+      const done=()=>{ w.busy=false; w.el.classList.remove('walk'); };
+      const a=w.el.animate([{transform:T(w.x,w.y)},{transform:T(x,y)}],{duration:Math.max(350,Math.min(2600,d*s.pace))}); a.onfinish=a.oncancel=done;
+    }
+    w.x=x; w.y=y; w.k=k;
+  }
+}
+function drawCrew(s,cut){
+  const key = S.n.map(n=>crewSize(n)).join() + '|' + S.u.length;
+  if (key!==s.crewKey){
+    s.crewKey=key; document.body.classList.toggle('hiviz', has('m1'));
+    for (const el of s.crew){ const [g,k]=el.dataset.c.split('-').map(Number), max=g===SWARM ? Math.floor(Math.log2(S.n[g]+1)*2) : crewSize(S.n[g]);
+      const on=k<max; el.classList.toggle('hid',!on);
+      el.style.setProperty('--sp', 1+.25*TIERS.filter(t=>has(`g${g}_${t}`)).length); // each upgrade makes them work faster
+      const w=s.walk?.find(w=>w.el===el); if (w){ if (on && !w.on){ w.k=-1; w.x=s.gate[0]; w.y=s.gate[1]; } w.on=on; } }
+  }
+  if (s.walk) sendWalkers(s,cut);
+}
+
 /* ---------- scenes ---------- */
 const SC = [];
 function sceneOf(lay){ const c=lay-1; return c===0?0 : c<=2?1 : c<=4?2 : c<=7?3 : 4; }
@@ -388,16 +529,17 @@ function buildScenes(){
     ${cabin(16,150,.95)}
     <g>${[0,1.3,2.6].map(d=>`<circle class="smoke" cx="76" cy="140" r="6" fill="#ddd" style="animation-delay:${d}s"/>`).join('')}</g>
     <g id="logs">${logs.map(([x,y])=>`<g visibility="hidden"><circle cx="${x}" cy="${y}" r="6.5" fill="#d9a066" stroke="#7a4a1d" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="2.6" fill="none" stroke="#a86d35"/></g>`).join('')}</g>
-    ${tr.map(t=>pine(...t)).join('')}
+    ${tr.map(t=>pine(...t)).join('')}${roam(0,8)}${roam(1,5)}
     </g></g>`;
-    SC[0] = {n:tr.length, order:shuffle([...tr.keys()], rng(3)), kind:'tree'};
+    SC[0] = {n:tr.length, order:shuffle([...tr.keys()], rng(3)), kind:'tree', pos:tr, gate:[66,222], stride:1, rest:26, pace:16, size:p=>.62+(p[1]-196)/70*.42};
   }
   // 1: the valley
-  { const r=rng(11), tr=[];
+  { const r=rng(11), tr=[], mills=[[186,196],[114,212],[254,283],[158,288],[352,226]];
     const river = y => 210 + 46*Math.sin(y/38) - (y-120)*.25;
     const top = x => 132 + 16*Math.sin(x/52+1);
-    while (tr.length < 150){ const x=r()*410-5, y=150+r()*158; const w=4+(y-118)*.09; if (y < top(x)+6 || Math.abs(x-river(y)) < w+8) continue; if (x>292&&x<338&&y>176&&y<206) continue; tr.push([x,y,.15+(y-118)/190*.32]); }
+    while (tr.length < 150){ const x=r()*410-5, y=150+r()*158; const w=4+(y-118)*.09; if (y < top(x)+6 || Math.abs(x-river(y)) < w+8) continue; if (x>292&&x<338&&y>176&&y<206) continue; if (y>236&&y<256) continue; if (mills.some(([a,b])=>Math.abs(x-a)<24&&y>b-3&&y<b+17)) continue; tr.push([x,y,.15+(y-118)/190*.32]); }
     tr.sort((a,b)=>a[1]-b[1]);
+    const road='M-30 247Q80 240 180 244T430 243';
     const rv=[]; for (let y=116;y<=306;y+=6) rv.push([river(y),y,3+(y-118)*.09]);
     const rpath='M'+rv.map(([x,y,w])=>`${(x-w).toFixed(1)} ${y}`).join('L')+'L'+[...rv].reverse().map(([x,y,w])=>`${(x+w).toFixed(1)} ${y}`).join('L')+'Z';
     h += `<g class="scene" id="sc1"><g class="cam">
@@ -408,13 +550,14 @@ function buildScenes(){
     <path d="M-10 190Q120 168 410 196V310H-10Z" fill="#76aa60"/>
     <path d="${rpath}" fill="#4a90c8"/>
     ${cabin(300,182,.24)}
-    ${tr.map(t=>pine(...t)).join('')}
+    <g class="crew hid" data-c="3-0"><path d="${road}" stroke="#c9ad78" stroke-width="7" fill="none"/><path d="M160 244H200" stroke="#8a5a2c" stroke-width="10"/><path d="M160 239H200M160 249H200" stroke="#5a3a1e" stroke-width="1.5"/></g>
+    ${[...tr.map(t=>[t[1],pine(...t)]), ...mills.map(([x,y],k)=>[y,slot(2,k,at(x,y,DRAW[2](),.62+k*.03))]), ...[0,1,2,3,4].map(k=>[246,slot(3,k,`<g>${at(0,2,DRAW[3](),.5)}${drive(road,26,k*5.2)}</g>`)])].sort((a,b)=>a[0]-b[0]).map(e=>e[1]).join('')}${roam(0,8)}${roam(1,6)}
     </g></g>`;
     const home=[316,196], d=k=>Math.hypot(tr[k][0]-home[0],tr[k][1]-home[1]);
-    SC[1] = {n:tr.length, order:[...tr.keys()].sort((a,b)=>d(a)-d(b)), kind:'tree'};
+    SC[1] = {n:tr.length, order:[...tr.keys()].sort((a,b)=>d(a)-d(b)), kind:'tree', pos:tr, gate:[308,200], stride:2, rest:12, pace:22, size:p=>.34+(p[1]-150)/150*.24};
   }
   // 2: the continent, on a map
-  { const r=rng(21), land=blob(205,152,170,118,5,.2), dots=[];
+  { const r=rng(21), land=blob(205,146,152,106,5,.2), dots=[];
     while (dots.length < 340){ const x=r()*400, y=r()*300; if (land.inside(x,y,.9) && Math.hypot(x-252,y-110)>28) dots.push([x,y]); }
     const home=[120,200], d=k=>Math.hypot(dots[k][0]-home[0],dots[k][1]-home[1]);
     const waves=Array.from({length:22},()=>[r()*400,r()*300]);
@@ -422,14 +565,17 @@ function buildScenes(){
     <rect width="400" height="300" fill="#2c6aa8"/>
     ${waves.map(([x,y])=>`<path d="M${x.toFixed(0)} ${y.toFixed(0)}q5 -4 10 0t10 0" stroke="#5d93c7" stroke-width="1.5" fill="none"/>`).join('')}
     <path d="${land.d}" fill="#e3d39a"/>
-    <path d="${blob(205,152,164,112,5,.2).d}" fill="#9cc47a"/>
+    <path d="${blob(205,146,146,100,5,.2).d}" fill="#9cc47a"/>
     <path d="M120 200Q170 170 200 175T300 140" stroke="#4a90c8" stroke-width="3" fill="none"/>
     <g fill="#8a8f94">${[[240,105],[256,112],[248,120],[264,100]].map(([x,y])=>`<path d="M${x-8} ${y+6}L${x} ${y-8}L${x+8} ${y+6}Z"/>`).join('')}</g>
     <g id="mapdots">${dots.map(([x,y],i)=>`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.2" fill="${GREENS[i%3]}"/>`).join('')}</g>
     <circle cx="120" cy="200" r="4.5" fill="#ff5a1f" stroke="#fff" stroke-width="1.5"/>
     <text x="128" y="216" font-size="12" font-family="Archivo,sans-serif" fill="#fff" stroke="#22301c" stroke-width="3" paint-order="stroke" font-weight="700">your woodlot</text>
+    ${[[104,186],[142,186],[176,150],[222,196],[150,118]].map(([x,y],k)=>slot(5,k,at(x,y,DRAW[5](),.62))).join('')}
+    ${[0,1,2,3,4,5].map(k=>slot(5,k,`<g>${k%2?`<g transform="scale(-1 1)">${SHIP}</g>`:SHIP}${k%2?drive('M430 264Q330 258 220 266T-40 258',52,k*9,0):drive('M-40 278Q120 270 230 280T440 274',46,k*9)}</g>`)).join('')}
+    <g>${roam(4,8)}</g>
     </g></g>`;
-    SC[2] = {n:dots.length, order:[...dots.keys()].sort((a,b)=>d(a)-d(b)), kind:'dot'};
+    SC[2] = {n:dots.length, order:[...dots.keys()].sort((a,b)=>d(a)-d(b)), kind:'dot', pos:dots, gate:[120,200], stride:3, rest:24, pace:26, size:()=>.58};
   }
   // 3: the globe
   { const r=rng(31), cs=[blob(150,112,62,40,8),blob(248,172,52,68,9),blob(176,206,40,26,10),blob(266,88,46,26,12),blob(110,180,22,30,13)], dots=[];
@@ -441,6 +587,9 @@ function buildScenes(){
     <g clip-path="url(#gclip)">${cs.map(c=>`<path d="${c.d}" fill="#9cc47a"/>`).join('')}
     <g id="gdots">${dots.map(([x,y],i)=>`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.2" fill="${GREENS[i%3]}"/>`).join('')}</g></g>
     <circle cx="200" cy="150" r="108" fill="url(#shade)"/>
+    ${[[150,112],[246,168],[176,212],[266,92],[236,206],[122,120],[262,140],[110,182]].map(([x,y],k)=>slot(7,k,at(x,y,DRAW[7](),.56))).join('')}
+    ${[38,322,95,265,150,210,68,292].map((a,k)=>slot(8,k,`<g transform="translate(200 150) rotate(${a}) translate(0 -103)">${at(0,0,DRAW[8](),.56)}</g>`)).join('')}
+    ${[0,1,2,3,4,5,6,7].map(k=>slot(6,k,`<g transform="translate(200 150) rotate(${k*137})"><g class="a-orbit" style="--od:${34+k%3*9}s"><g transform="translate(0 -116)">${at(0,0,DRAW[6](),.52)}</g></g></g>`)).join('')}
     </g></g>`;
     SC[3] = {n:dots.length, order:shuffle([...dots.keys()], rng(4)), kind:'globe'};
   }
@@ -449,10 +598,12 @@ function buildScenes(){
     h += `<g class="scene" id="sc4"><g class="cam">
     <rect width="400" height="300" fill="#0f0a07"/>${starField(r)}
     <g><circle cx="356" cy="46" r="16" fill="#cfcac0"/><circle cx="351" cy="42" r="3.5" fill="#b3ada2"/><circle cx="361" cy="52" r="2.5" fill="#b3ada2"/></g>
-    <g transform="translate(200 150) scale(.7) translate(-200 -200)">
+    <g transform="translate(200 150) scale(.62) translate(-200 -200)">
       ${rings.map(([i,c,a,b])=>`<path fill="${c}" fill-rule="evenodd" d="${sector(a,b,1)}"/><path id="w${i}" fill="url(#grain)" fill-rule="evenodd"/>`).join('')}
       <path fill="url(#grain)" fill-rule="evenodd" d="${sector(170,176,1)}"/>
       <circle cx="200" cy="200" r="176" fill="url(#shade)"/>
+      ${[[13,0,0],[12,66,1],[11,124,1],[10,172,0],[9,175,0]].flatMap(([g,rad,inner])=>g===13?[]:(g===12?[90,270,30,210,150,330]:g===11?[60,240,120,300,20,160,200,340]:g===10?[75,285,125,235,48,312,150,210]:[100,260,62,298,138,222,86,274]).map((a,k)=>slot(g,k,`<g transform="translate(200 200) rotate(${a}) translate(0 ${-rad})">${inner?`<g transform="rotate(${-a}) translate(0 16)">${DRAW[g]()}</g>`:DRAW[g]()}</g>`))).join('')}
+      ${Array.from({length:36},(_,k)=>slot(13,k,`<g transform="translate(200 200) rotate(${(k*137.5).toFixed(0)})"><g class="a-orbit" style="--od:${16+k%5*5}s${k%3===2?';animation-direction:reverse':''}"><g transform="translate(0 ${-(181+k%4*6)})">${at(0,0,DRAW[13](),.55)}</g></g></g>`)).join('')}
     </g></g></g>`;
     SC[4] = {kind:'rings', rings};
   }
@@ -462,6 +613,8 @@ function buildScenes(){
     if (s.kind==='tree') s.nodes = [...s.cam.querySelectorAll(':scope > .tree')];
     if (s.kind==='dot') s.nodes = [...$('mapdots').children];
     if (s.kind==='globe') s.nodes = [...$('gdots').children];
+    s.crew = [...s.cam.querySelectorAll('.crew')]; s.crewKey = '';
+    if (s.pos) setUpWalkers(s);
   });
 }
 let curScene = -1;
@@ -473,7 +626,11 @@ function setTrees(s,f){
 function drawScene(){
   const sc = sceneOf(S.lay);
   if (sc !== curScene){
-    SC.forEach((s,i)=>s.el.setAttribute('class', 'scene' + (i<sc?' past':i===sc?' on':'')));
+    // scenes out of view are switched off so their animations cost nothing
+    const old = curScene, now = SC[sc].el;
+    SC.forEach((s,i)=>{ if (i!==sc) s.el.setAttribute('class', 'scene' + (i<sc?' past':'') + (i===old?'':' off')); });
+    if (old!==-1){ now.setAttribute('class','scene'); now.getBoundingClientRect(); setTimeout(()=>{ if (curScene!==old) SC[old].el.classList.add('off'); }, 3400); }
+    now.setAttribute('class','scene on');
     $('planet').dataset.scene = sc; curScene = sc;
   }
   const s = SC[sc];
@@ -489,6 +646,7 @@ function drawScene(){
     $('halo').setAttribute('opacity', (0.45*(1-f7)).toFixed(3)); }
   else { let t=0,m=0; for (let i=EARTH_FROM;i<LAY.length;i++){ t+=S.taken[i]; m+=LAY[i].mass; } setCam(s,t/m);
     for (const [i,,a,b] of s.rings) $('w'+i).setAttribute('d', sector(a,b,frac(i))); }
+  drawCrew(s, Math.max(0, sc<3 ? s.shown : 0));
 }
 
 /* ---------- sound: all synthesized, starts on the first click or key ---------- */
@@ -561,8 +719,8 @@ function buildShop(){
   if (key === shopKey) return;
   shopKey = key;
   $('gens').innerHTML = gv.map(i=>{ const g=GENS[i];
-    return `<button class="gen" data-g="${i}"><span class="t">${g.name}</span><span class="c num" id="gc${i}">0</span><span class="d">${g.d}</span><span class="p num" id="gp${i}"></span></button>`; }).join('');
-  $('upgs').innerHTML = uv.map(u=>`<button class="up" data-u="${u.id}"><b>${u.name}</b><span>${u.d}</span><em class="num">${fmt(u.cost)} kg</em></button>`).join('');
+    return `<button class="gen" data-g="${i}">${icon(i,64)}<span class="t">${g.name}</span><span class="c num" id="gc${i}">0</span><span class="d">${g.d}</span><span class="p num" id="gp${i}"></span></button>`; }).join('');
+  $('upgs').innerHTML = uv.map(u=>`<button class="up" data-u="${u.id}">${upIcon(u)}<b>${u.name}</b><span>${u.d}</span><em class="num">${fmt(u.cost)} kg</em></button>`).join('');
   const rows = LAY.slice(0, S.lay).map((L,i)=>`<div class="lay"><span class="nm">${L.name}<small class="num">${fmt(L.mass)} kg</small></span><span class="st num" id="ls${i}"></span><span class="bar"><i id="lb${i}"></i></span></div>`).reverse();
   if (nv){ const L=LAY[S.lay]; rows.unshift(`<div class="lay next"><span class="nm">${L.name}</span><button id="unl" class="num"></button><span class="act">${L.act}</span></div>`); }
   $('layers').innerHTML = rows.join('');
@@ -583,7 +741,7 @@ function updateUI(){
     const i=+b.dataset.g, g=GENS[i], k=qty(i), cst=price(i,k);
     $('gc'+i).textContent = Math.floor(S.n[i]).toLocaleString('en-US');
     $('gp'+i).innerHTML = `Buy ${k} · <b>${fmt(cst)} kg</b> · +${fmt(genRate(i))} kg/s each` + (g.rep && S.n[i]>0 ? ` · +${(repRate()*100).toFixed(1)}% swarms/s` : '');
-    b.disabled = cst > S.lumber;
+    b.disabled = cst > S.lumber; b.classList.toggle('none', S.n[i]<1);
   }
   for (const b of document.querySelectorAll('.up')) b.disabled = UBY[b.dataset.u].cost > S.lumber;
   for (let i=0;i<S.lay;i++){ const f=frac(i), el=$('ls'+i); if (!el) continue;
@@ -616,6 +774,9 @@ function chop(x,y){
   S.clicks++;
   if (got > 0) Snd.chop(x!=null ? Math.max(-.6,Math.min(.6,x/$('wrap').clientWidth*1.2-.6)) : 0);
   if (got > 0 && x!=null){
+    const h=document.createElement('div'); h.className='hit'; h.style.left=x+'px'; h.style.top=y+'px';
+    h.innerHTML=`<svg viewBox="0 0 64 64"><path d="M10 56L50 16" stroke="#8a5a2c" stroke-width="5" stroke-linecap="round"/><path d="M40 12L52 6Q64 18 60 32L50 26Z" fill="${axeColor(['axe3','axe2','axe1'].find(has))}" stroke="#4a4f54" stroke-width="1.5"/></svg>`;
+    $('wrap').appendChild(h); setTimeout(()=>h.remove(),300);
     const f=document.createElement('div'); f.className='float num'; f.textContent='+'+fmt(got)+' kg';
     f.style.left=x+'px'; f.style.top=y+'px'; $('wrap').appendChild(f); setTimeout(()=>f.remove(),900);
   }

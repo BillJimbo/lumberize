@@ -103,6 +103,23 @@ footer{padding:16px max(4vw,16px) 24px;color:var(--mute);font-size:13px;display:
 footer button{background:none;border:2px solid var(--line);border-radius:8px;padding:0 12px;min-height:40px;cursor:pointer;font-size:14px}
 footer button.danger{border-color:var(--acc);color:var(--acc);font-weight:700}
 
+#trade{max-width:620px;margin:12px auto 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#trade[hidden],#trade [hidden],.stat[hidden]{display:none}
+@media(max-width:430px){#trade{grid-template-columns:minmax(0,1fr)}}
+.tc{background:var(--pcard);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.tc h2{font-size:20px}.tc p{margin:0}
+.ln{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--pmut)}.ln b{color:var(--pink);text-align:right}
+.sm{font-size:13px;color:var(--pmut)}
+#trade button{background:none;border:2px solid var(--pmut);border-radius:8px;min-height:44px;padding:4px 12px;color:var(--pink);font-weight:700;font-size:15px;cursor:pointer;touch-action:manipulation}
+#trade button:not(:disabled):hover{border-color:var(--acc)}#trade button:disabled{opacity:.5;cursor:default}
+#trade #saw,#trade #goFree{background:var(--acc);border-color:var(--acc);color:#1b0d05}
+#trade .buy{display:flex;flex-wrap:wrap;gap:0 8px;justify-content:space-between;align-content:center;text-align:left;margin-top:auto;line-height:1.3}
+.buy span{font-size:13px;font-weight:400;color:var(--pmut);width:100%}.buy em{font-style:normal}
+.pr{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;color:var(--pmut)}.pr span{text-align:center;line-height:1.2}.pr b{display:block;font-size:20px;color:var(--pink)}
+#trade .pr button{width:48px;font-size:22px;padding:0;line-height:1}
+#trade #auto{font-size:13px}#trade #auto[aria-pressed=true]{background:var(--pbar)}
+#tip,#goFree{grid-column:1/-1}#tip{margin:0;text-align:center;font-size:15px;min-height:1.5em}
+#trade.over .tc{opacity:.45}#trade.over #tip,#trade.over #goFree{order:-1}
 #games{max-width:620px;margin:18px auto 0}
 #games[hidden],#mgmore[hidden]{display:none}
 #games h2{font-size:22px;margin:0 0 8px}
@@ -174,6 +191,7 @@ footer button.danger{border-color:var(--acc);color:var(--acc);font-weight:700}
 <header>
   <h1>Lumberize</h1>
   <div class="stats">
+    <div class="stat" id="cashBox"><b id="cash" class="num">$0</b><span>in the bank</span></div>
     <div class="stat"><b id="lumber" class="num">0 kg</b><span>lumber in the yard</span></div>
     <div class="stat"><b id="rate" class="num">0 kg/s</b><span>cut per second</span></div>
     <div class="snd"><button id="mute" aria-pressed="true">Sound on</button><input id="vol" type="range" min="0" max="100" step="5" aria-label="Volume"></div>
@@ -183,6 +201,23 @@ footer button.danger{border-color:var(--acc);color:var(--acc);font-weight:700}
   <section id="planet" aria-label="Your operation" data-scene="0">
     <div id="wrap">
       <svg id="view" class="instant" viewBox="0 0 400 300" role="button" aria-label="Chop: click to cut lumber" tabindex="0"></svg>
+    </div>
+    <div id="trade">
+      <div class="tc"><h2>Sawmill</h2>
+        <p class="ln"><span>Logs to saw</span><b id="logsN" class="num"></b></p>
+        <button id="saw" class="num"></button>
+        <p class="sm num" id="millT"></p>
+        <button id="mill" class="buy"><b id="millB"></b><em id="millC" class="num"></em><span id="millD" class="num"></span></button></div>
+      <div class="tc"><h2>Market</h2>
+        <p class="ln"><span>Lumber to sell</span><b id="lumN" class="num"></b></p>
+        <div class="pr"><button id="pDown" aria-label="Lower the price">−</button><span><b id="priceN" class="num"></b> per kg</span><button id="pUp" aria-label="Raise the price">+</button></div>
+        <button id="auto" hidden></button>
+        <p class="ln"><span>Demand</span><b id="demN" class="num"></b></p>
+        <p class="ln"><span>Earning</span><b id="earnN" class="num"></b></p>
+        <p class="sm num" id="custT"></p>
+        <button id="ad" class="buy"><b id="adB"></b><em id="adC" class="num"></em><span>Demand +50%</span></button></div>
+      <p id="tip" aria-live="polite"></p>
+      <button id="goFree" hidden>Stop using money and build with lumber</button>
     </div>
     <p id="big" class="big num"></p>
     <p id="bigl"></p>
@@ -245,7 +280,7 @@ const LAYMULT = 2;
 const GENS = [
   {name:'Lumberjack', d:'Plaid shirt, strong opinions about trees.', cost:15, prod:1, need:0},
   {name:'Chainsaw crew', d:'Loud. Efficient. Mostly have all their fingers.', cost:150, prod:8, need:0},
-  {name:'Sawmill', d:'Logs in, planks out. Down by the river.', cost:1800, prod:60, need:1},
+  {name:'Logging camp', d:'Bunkhouse, cookhouse, forty people who snore.', cost:1800, prod:60, need:1},
   {name:'Logging trucks', d:'Eighteen wheels, forty logs, one very long horn.', cost:2.5e4, prod:450, need:2},
   {name:'Harvester fleet', d:'Machines that fell, strip and stack a tree in 30 seconds.', cost:4e5, prod:1.2e4, need:3},
   {name:'Timber multinational', d:'Shareholders love a bare hillside.', cost:7e6, prod:2e5, need:4},
@@ -266,6 +301,7 @@ const TNAMES = ['Sharper teeth','Night lights','Twin engines','AI autopilot','Ov
 const TPEOPLE = ['Sharper teeth','Headlamps','Cybernetic arms','Laser eyes','Robot bodies'];
 const UPG = [
   {id:'axe1', name:'Sharper axe', cost:300, click:0.02, d:'Each chop adds 2% of your rate'},
+  {id:'sales', name:'Sales manager', cost:1.2e4, d:'Sets the best price for you'},
   {id:'m1', name:'Hi-vis everything', cost:2e4, mult:2, d:'All operations ×2'},
   {id:'axe2', name:'Hydraulic axe', cost:5e5, click:0.05, d:'Each chop adds 5% more of your rate'},
   {id:'m2', name:'Kiln-dried logistics', cost:5e7, mult:3, d:'All operations ×3'},
@@ -286,7 +322,7 @@ const EQUIV = [
 const NEWS = [
   {at:0, t:'You inherit a little woodlot, a cabin and an old axe. The stove needs firewood.'},
   {at:60, t:'The firewood pile is looking healthy.'},
-  {at:1500, t:'A neighbor stops by to buy some planks. Business!'},
+  {at:1500, t:'The neighbors have told their friends about your planks. Business!'},
   {dep:[0,.5], t:'Your woodlot is starting to look a little thin.'},
   {dep:[0,1], t:'The last tree on your lot is down. The view from the porch is lovely, actually.'},
   {lay:1, t:'You bought the valley next door. So many trees.'},
@@ -316,10 +352,22 @@ const NEWS = [
   {dep:[11,1], t:"Earth's magnetic field is now supplied by one very large wooden compass."},
   {lay:12, t:'Someone suggested self-replicating woodchippers. Nobody objected.'},
   {swarm:1, t:'The first chipper swarm has built a copy of itself.'},
+  // new entries go last: their place in the list is their id in saves
+  {at:8, t:'A neighbor would pay for lumber, if somebody sawed these logs first.'},
+  {dep:[6,.75], t:'Harvests are failing. Orders for picnic tables are down.'},
+  {dep:[7,.1], t:'Customers are reporting shortness of breath. Coffins are selling well.'},
+  {dep:[7,.3], t:'Fewer customers are returning your calls.'},
+  {dep:[7,.5], t:'The last customer has stopped answering the door.'},
 ].map((n,i)=>({...n, id:'n'+i}));
 
+/* logs are sawn into lumber, lumber is sold for money, until there is nobody left to buy it */
+const MILLS = ['Saw bench','Water mill','Steam mill','Band saw mill','Gang saw mill','Electric mill','Night shift','Laser mill','Robot mill','Mill town','Mill district','Mill city'];
+const ADS = ['Word of mouth','Roadside sign','Newspaper ad','Radio jingle','Free yardsticks','TV spot','Celebrity lumberjack','Stadium made of logs','Wood-is-good schoolbooks','Jingle in every elevator','Furniture for your furniture','Planned splintering','Decks for apartments','Wooden phones','Mandatory decking'];
+const PEOPLE = [[40,'neighbors'],[1900,'people in the valley'],[84e3,'people in the county'],[6.1e7,'people nationwide'],[5.8e8,'people on the continent'],[8.1e9,'people on Earth']];
+const MARKET = [300,3e4,1.5e6,6e7,1.5e9,4e9,1.4e10,8e11]; // kg/s they would buy at $1, before advertising
+const PMIN = 0.01, PMAX = 9999;
 const $ = id => document.getElementById(id);
-const fresh = () => ({lumber:0, total:0, clicks:0, n:GENS.map(()=>0), u:[], lay:1, taken:LAY.map(()=>0), seen:[], hut:0, best:{}, log:[], t0:Date.now(), last:Date.now(), won:false, amt:1, bal:2});
+const fresh = () => ({logs:0, lumber:0, cash:0, price:1, mill:0, ads:0, auto:false, free:false, total:0, clicks:0, n:GENS.map(()=>0), u:[], lay:1, taken:LAY.map(()=>0), seen:[], hut:0, best:{}, log:[], t0:Date.now(), last:Date.now(), won:false, amt:1, bal:3});
 let S = fresh();
 
 /* ---------- numbers ---------- */
@@ -350,14 +398,42 @@ function rate(){ let r=0; for (let i=0;i<GENS.length;i++) r += S.n[i]*genRate(i)
 function repRate(){ let r=GENS[SWARM].rep; for (const id of S.u){ const u=UBY[id]; if (u&&u.rep) r*=u.rep; } return r; }
 function clickPct(){ let c=0; for (const id of S.u){ const u=UBY[id]; if (u&&u.click) c+=u.click; } return c; }
 function avail(){ let a=0; for (let i=0;i<S.lay;i++) a += LAY[i].mass - S.taken[i]; return Math.max(0,a); }
-function take(a){
+function take(a,sawn){
   a = Math.min(a, avail()); let left=a;
   for (let i=0;i<S.lay && left>0;i++){ const r=LAY[i].mass-S.taken[i]; const x=Math.min(r,left); S.taken[i]+=x; left-=x; }
-  S.lumber += a; S.total += a; return a;
+  if (sawn || S.free) S.lumber += a; else S.logs += a;
+  S.total += a; return a;
 }
+const purse = () => S.free ? S.lumber : S.cash;
+const pay = c => { if (S.free) S.lumber = Math.max(0,S.lumber-c); else S.cash = Math.max(0,S.cash-c); };
+const usd = n => '$' + (n>0 && n<100 && n%1>.004 ? n.toFixed(2) : fmt(n));
+const cur = n => S.free ? fmt(n)+' kg' : usd(n);
+const millCap = (n=S.mill) => n ? 4**n : 0;
+const millCost = () => 30*4.2**S.mill;
+const adCost = () => 50*4**S.ads;
+const nth = (list,n) => list[n] || `${list[list.length-1]} ${n-list.length+2}`;
+// the crops go with the CO2, then everyone goes with the air
+const alive = () => (1-.4*frac(6)) * Math.max(0, 1-2*frac(7));
+const people = () => Math.floor(PEOPLE[Math.min(S.lay,PEOPLE.length)-1][0]*alive());
+const market = () => people()<1 ? 0 : MARKET[Math.min(S.lay,MARKET.length)-1]*1.5**S.ads*alive();
+const demand = () => market()/S.price**2;
+const sawing = () => S.logs > millCap()*.3 ? millCap() : Math.min(millCap(), avail()>0 ? rate() : 0);
+const selling = () => { const d=demand(); return S.lumber > d*.3 ? d : Math.min(d, sawing()); };
+function sawLogs(a){ a=Math.min(a,S.logs); S.logs-=a; S.lumber+=a; return a; }
+const handSaw = () => 5 + millCap()*.25;
+function trade(dt){
+  sawLogs(millCap()*dt);
+  if (S.auto){ const want=sawing()+S.lumber/20, m=market(); if (want>0 && m>0) S.price=Math.min(PMAX,Math.max(PMIN,Math.sqrt(m/want))); }
+  const sold=Math.min(S.lumber, demand()*dt); S.lumber-=sold; S.cash+=sold*S.price;
+}
+function setPrice(d){ const st=Math.max(.01, Math.round(S.price*10)/100); S.auto=false; S.price=Math.min(PMAX,Math.max(PMIN,Math.round((S.price+d*st)*100)/100)); }
+function buyMill(){ const c=millCost(); if (S.free||c>S.cash) return; pay(c); S.mill++; return true; }
+function buyAd(){ const c=adCost(); if (S.free||c>S.cash) return; pay(c); S.ads++; return true; }
+const alone = () => !S.free && people()<1;
+function goFree(){ if (!alone()) return; S.lumber += S.logs + Math.min(S.cash,S.total); S.logs=S.cash=0; S.free=true; return true; }
 function step(dt){
   if (S.n[SWARM] > 0 && avail() > 0) S.n[SWARM] *= Math.exp(repRate()*dt);
-  take(rate()*dt);
+  take(rate()*dt); if (!S.free) trade(dt);
 }
 function advance(dt){
   if (dt <= 0) return;
@@ -365,28 +441,29 @@ function advance(dt){
   for (let i=0;i<k;i++) step(dt/k);
 }
 function price(i,k){ const b=GENS[i].cost*1.15**Math.floor(S.n[i]); return k===1 ? b : b*(1.15**k-1)/0.15; }
-function maxK(i){ const b=GENS[i].cost*1.15**Math.floor(S.n[i]); return Math.floor(Math.log(S.lumber*0.15/b+1)/Math.log(1.15)); }
+function maxK(i){ const b=GENS[i].cost*1.15**Math.floor(S.n[i]); return Math.floor(Math.log(purse()*0.15/b+1)/Math.log(1.15)); }
 function qty(i){ return S.amt==='max' ? Math.max(1,maxK(i)) : S.amt; }
 function buyGen(i){
   if (GENS[i].need >= S.lay) return;
-  const k=qty(i), c=price(i,k); if (c > S.lumber) return;
-  S.lumber -= c; S.n[i] += k; return true;
+  const k=qty(i), c=price(i,k); if (c > purse()) return;
+  pay(c); S.n[i] += k; return true;
 }
-function buyUpg(id){ const u=UBY[id]; if (!u||has(id)||u.cost>S.lumber) return; S.lumber-=u.cost; S.u.push(id); return true; }
-const stuck = () => avail() <= 0 && S.lay < LAY.length && S.lumber < LAY[S.lay].cost;
-const nextVisible = () => S.lay < LAY.length && (frac(S.lay-1) >= 0.5 || stuck() || (S.lay >= EARTH_FROM && S.lumber >= LAY[S.lay].cost*0.25));
-const unlockCost = () => stuck() ? S.lumber : LAY[S.lay].cost;
+function buyUpg(id){ const u=UBY[id]; if (!u||has(id)||u.cost>purse()) return; pay(u.cost); S.u.push(id); if (id==='sales') S.auto=true; return true; }
+const stuck = () => avail() <= 0 && S.lay < LAY.length && (S.free || S.logs+S.lumber < 1+S.total*.001) && purse() < LAY[S.lay].cost;
+const nextVisible = () => S.lay < LAY.length && (S.free || S.lay < EARTH_FROM) && (frac(S.lay-1) >= 0.5 || stuck() || (S.lay >= EARTH_FROM && purse() >= LAY[S.lay].cost*0.25));
+const unlockCost = () => stuck() ? purse() : LAY[S.lay].cost;
 function unlock(){
-  if (!nextVisible()) return; const c = unlockCost(); if (c > S.lumber) return;
-  S.lumber -= c; S.lay++; checkNews(); return true;
+  if (!nextVisible()) return; const c = unlockCost(); if (c > purse()) return;
+  pay(c); S.lay++; checkNews(); return true;
 }
 function upgVisible(u){
   if (has(u.id)) return false;
   if (u.gen!=null) return S.n[u.gen] >= u.need;
   if (u.rep) return S.n[SWARM] >= 1;
+  if (u.id==='sales' && S.free) return false;
   return S.total >= u.cost*0.05;
 }
-const genVisible = i => i===0 || S.n[i]>0 || (GENS[i].need < S.lay && (S.n[i-1]>0 || S.lumber >= GENS[i].cost*0.3));
+const genVisible = i => i===0 || S.n[i]>0 || (GENS[i].need < S.lay && (S.n[i-1]>0 || purse() >= GENS[i].cost*0.3));
 
 /* ---------- drawing helpers ---------- */
 const rng = s => () => { s=s+0x6D2B79F5|0; let t=Math.imul(s^s>>>15,1|s); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; };
@@ -483,6 +560,7 @@ function upIcon(u){
   if (u.rep) return icon(SWARM,44);
   const g = u.click ? at(-9,-9,`<g transform="scale(1.5)">${AXE(0,axeColor(u.id)).replace('translate(1.5 -16)','translate(0 0)')}</g>`)
     : u.id==='m2' ? at(0,2,KILN,.9) : u.id==='m3' ? at(0,2,PYLON) : u.id==='m4' ? at(0,-17,ORB)
+    : u.id==='sales' ? '<path d="M-18 -30H6L20 -17L6 -4H-18Z" fill="#c98a4b" stroke="#8a5a2c" stroke-width="1.5"/><circle cx="11" cy="-17" r="2.4" fill="#2b1b10"/><text x="-7" y="-10" text-anchor="middle" font-size="20" font-weight="700" fill="#2b1b10">$</text>'
     : u.id==='m1' ? `<g class="hiviz">${at(0,2,person('',0),1.25)}</g>` : at(0,-17,an('spin',cog(15,10,'#c98a4b')+'<circle r="9" fill="none" stroke="#8a5a2c" stroke-width="1.5"/><circle r="4" fill="#8a5a2c"/>'));
   return `<svg class="ic" viewBox="-26 -38 52 42" width="44" height="36" aria-hidden="true">${g}</svg>`;
 }
@@ -845,7 +923,7 @@ function drawScene(){
   }
   const s = SC[sc];
   if (sc===0){ const f=frac(0); setTrees(s,f); setCam(s,f);
-    const nl = Math.min(15, Math.floor(Math.log10(S.lumber+1)*2.4));
+    const nl = Math.min(15, Math.floor(Math.log10(S.logs+S.lumber+1)*2.4));
     [...$('logs').children].forEach((g,i)=>g.setAttribute('visibility', i<nl?'visible':'hidden')); }
   else if (sc<=3){ const f=frac(sc); setTrees(s,f); setCam(s,f); }
   else if (sc===4){ const f=frac(4); setCam(s,f);
@@ -904,6 +982,7 @@ const Snd = {
     else if (s===2){ this.hiss('lowpass',1300*v,250,.8,.16,1,0,pan); this.tone(130*v,55,.2,1,0,'triangle',pan); }
     else if (s===3){ this.tone(95*v,38,.32,.9,0,'triangle',pan); this.hiss('lowpass',700*v,120,.8,.25,.35,0,pan); }
     else { this.tone(66*v,30,.45,.65,0,'triangle',pan); this.tone(178*v,170,.22,.25,0,'sine',pan); this.tone(455*v,440,.1,.1,0,'sine',pan); } },
+  saw(){ if (!this.live()) return; const v=.9+Math.random()*.2; this.hiss('bandpass',1900*v,2700*v,3,.13,.45); this.hiss('bandpass',2500*v,1500*v,3,.16,.4,.13); this.wood(300*v,.12,.27); },
   fall(){ if (!this.live()) return; const now=this.ctx.currentTime; if (this.lastFall && now-this.lastFall < (this.scene===0?.9:1.8)) return; this.lastFall=now||.001;
     const g=this.scene===0?1:.45, p=Math.random()*.9-.2;
     for (let i=0;i<4;i++) this.tone(170+Math.random()*90,120,.07,.05*g,i*.075+Math.random()*.03,'sawtooth',p); // creak
@@ -1030,9 +1109,9 @@ const Arc = {g:null, run:null, last:0, from:null,
   card(h,p,b){ $('arcH').textContent=h; $('arcP').textContent=p; $('arcGo').textContent=b; $('arcO').hidden=false; const go=$('arcGo'); go.disabled=b!=='Start'; const ready=()=>{ go.disabled=false; if (!$('arc').hidden && !this.run) go.focus({preventScroll:true}); }; b==='Start' ? ready() : setTimeout(ready,500); }, // a short pause, so frantic tapping doesn't start a new game
   start(){ this.run=this.idle=new this.g.Run(); this.last=0; $('arcO').hidden=true; $('arcC').focus({preventScroll:true}); this.hud(0); },
   hud(n){ $('arcS').textContent=n; $('arcK').textContent=`${fmt(Math.min(avail(),payFor(this.g,n)))} kg`; $('arcB').textContent=S.best[this.g.id]||0; },
-  bank(){ const n=this.run.score, g=this.g, best=n>(S.best[g.id]||0); this.run=null; if (best) S.best[g.id]=n; const got=n?take(payFor(g,n)):0; if (got>0) Snd.buy(); save(); shopGames(); return {n,got,best}; },
-  end(){ const why=this.run.why||'', r=this.bank(); this.hud(r.n); $('arcK').textContent=fmt(r.got)+' kg'; this.card(r.got>0?`+${fmt(r.got)} kg`:'No lumber this time', `${why} You scored ${r.n}${r.best?', your best yet':''}.${r.n&&!r.got?' There is nothing left to cut, so there was nothing to earn.':''}`, 'Play again'); },
-  close(){ if (this.run){ const r=this.bank(); if (r.got>0) say(`You earned ${fmt(r.got)} kg playing ${this.g.name}`.replace(/!?$/,'.')); } $('arc').hidden=true; document.documentElement.style.overflow=''; for (const e of document.querySelectorAll('header,main,footer')) e.inert=false; const id=this.g.id; this.g=this.idle=null; document.querySelector(`[data-mg="${id}"]`)?.focus({preventScroll:true}); },
+  bank(){ const n=this.run.score, g=this.g, best=n>(S.best[g.id]||0); this.run=null; if (best) S.best[g.id]=n; const got=n?take(payFor(g,n),true):0; if (got>0) Snd.buy(); save(); shopGames(); return {n,got,best}; },
+  end(){ const why=this.run.why||'', r=this.bank(); this.hud(r.n); $('arcK').textContent=fmt(r.got)+' kg'; this.card(r.got>0?`+${fmt(r.got)} kg of lumber`:'No lumber this time', `${why} You scored ${r.n}${r.best?', your best yet':''}.${r.n&&!r.got?' There is nothing left to cut, so there was nothing to earn.':''}`, 'Play again'); },
+  close(){ if (this.run){ const r=this.bank(); if (r.got>0) say(`You earned ${fmt(r.got)} kg of lumber playing ${this.g.name}`.replace(/!?$/,'.')); } $('arc').hidden=true; document.documentElement.style.overflow=''; for (const e of document.querySelectorAll('header,main,footer')) e.inert=false; const id=this.g.id; this.g=this.idle=null; document.querySelector(`[data-mg="${id}"]`)?.focus({preventScroll:true}); },
   act(d,to){ if (this.run && $('win').hidden) this.run.act(d,to); },
   step(dt){ const r=this.run; r.tick(dt); if (r.score!==this.shown){ this.shown=r.score; this.hud(r.score); } if (r.over) this.end(); },
   frame(now){ if (!this.g) return; if (this.run && $('win').hidden){ const dt=this.last?Math.min(.05,(now-this.last)/1000):0; this.last=now; this.step(dt); } else this.last=0;
@@ -1050,18 +1129,42 @@ function buildShop(){
   const gv = GENS.map((g,i)=>i).filter(genVisible);
   const uv = UPG.filter(upgVisible).sort((a,b)=>a.cost-b.cost).slice(0,6);
   const nv = nextVisible();
-  const key = gv.join(',') + '|' + uv.map(u=>u.id).join(',') + '|' + S.lay + nv + S.u.length;
+  const key = gv.join(',') + '|' + uv.map(u=>u.id).join(',') + '|' + S.lay + nv + S.u.length + S.free;
   if (key === shopKey) return;
   shopKey = key;
   $('gens').innerHTML = gv.map(i=>{ const g=GENS[i];
     return `<button class="gen" data-g="${i}">${icon(i,64,level(i))}<span class="t">${g.name}</span><span class="c num" id="gc${i}">0</span><span class="d">${g.d}</span><span class="p num" id="gp${i}"></span></button>`; }).join('');
-  $('upgs').innerHTML = uv.map(u=>`<button class="up" data-u="${u.id}">${upIcon(u)}<b>${u.name}</b><span>${u.d}</span><em class="num">${fmt(u.cost)} kg</em></button>`).join('');
+  $('upgs').innerHTML = uv.map(u=>`<button class="up" data-u="${u.id}">${upIcon(u)}<b>${u.name}</b><span>${u.d}</span><em class="num">${cur(u.cost)}</em></button>`).join('');
   const rows = LAY.slice(0, S.lay).map((L,i)=>`<div class="lay"><span class="nm">${L.name}<small class="num">${fmt(L.mass)} kg</small></span><span class="st num" id="ls${i}"></span><span class="bar"><i id="lb${i}"></i></span></div>`).reverse();
   if (nv){ const L=LAY[S.lay]; rows.unshift(`<div class="lay next"><span class="nm">${L.name}</span><button id="unl" class="num"></button><span class="act">${L.act}</span></div>`); }
   $('layers').innerHTML = rows.join('');
 }
+const put = (id,t) => { const e=$(id); if (e.textContent!==t) e.textContent=t; };
+function tradeUI(){
+  $('trade').hidden = $('cashBox').hidden = S.free; if (S.free) return;
+  const over=alone(), n=people(), p=PEOPLE[Math.min(S.lay,PEOPLE.length)-1], d=demand(), cap=millCap(), flow=sawing(), sell=selling();
+  $('trade').classList.toggle('over',over); $('goFree').hidden=!over;
+  put('cash',usd(S.cash)); put('logsN',fmt(S.logs)+' kg'); put('lumN',fmt(S.lumber)+' kg');
+  put('millT', S.mill ? `${nth(MILLS,S.mill-1)}, sawing up to ${fmt(cap)} kg/s` : 'No mill yet, just you and a handsaw.');
+  $('saw').hidden = S.mill>=4; $('saw').disabled = S.logs<=0; put('saw',`Saw ${fmt(Math.max(1,Math.min(handSaw(),S.logs||handSaw())))} kg by hand`);
+  put('millB',nth(MILLS,S.mill)); put('millD',`Saws ${fmt(millCap(S.mill+1))} kg/s`); put('millC','$'+fmt(millCost())); $('mill').disabled=millCost()>S.cash;
+  put('priceN','$'+S.price.toFixed(2)); put('demN',fmt(d)+' kg/s'); put('earnN',usd(sell*S.price)+'/s');
+  put('custT', over ? 'Customers: none' : `Customers: ${fmt(n)} ${p[1]}`);
+  put('adB',nth(ADS,S.ads)); put('adC','$'+fmt(adCost())); $('ad').disabled=adCost()>S.cash;
+  $('auto').hidden=!has('sales'); $('auto').setAttribute('aria-pressed',String(S.auto)); put('auto',S.auto?'Manager sets the price':'Let the manager set it');
+  $('pDown').disabled=S.price<=PMIN; $('pUp').disabled=S.price>=PMAX;
+  put('tip', over ? 'There is nobody left to sell to, and nobody left to pay.'
+    : S.total<1 ? 'Click the picture to chop some logs.'
+    : !S.mill && S.logs>=1 && S.lumber<1 ? 'Nobody buys logs. Saw them into lumber first.'
+    : S.mill && S.logs>cap*15 ? 'Logs are piling up. A bigger mill would saw them faster.'
+    : S.mill && adCost()<S.cash && adCost()<sell*S.price*10 ? 'You can afford to advertise. More demand means better prices.'
+    : S.lumber>d*25 && S.lumber>5 ? 'Lumber is piling up. Lower the price or advertise.'
+    : S.lay>=7 && alive()<.95 ? 'There are fewer customers every minute.'
+    : !S.auto && flow>0 && S.lumber<d*.5 && d>flow*1.5 ? 'You sell out right away. You could charge more.'
+    : flow>0 ? 'Selling about as fast as you saw.' : 'Lumber sells by itself once it is sawn.');
+}
 function updateUI(){
-  buildShop(); shopGames();
+  buildShop(); shopGames(); tradeUI();
   const r = rate(), av = avail(), c = S.lay-1;
   $('lumber').textContent = fmt(S.lumber) + ' kg';
   $('rate').textContent = fmt(av>0 ? r : 0) + ' kg/s';
@@ -1070,19 +1173,20 @@ function updateUI(){
   const eq = [...EQUIV].reverse().find(e=>S.total>=e[0]);
   $('equiv').textContent = S.total >= EARTH*0.999999 ? 'You have now cut about 1x the Earth in lumber.' : eq ? `You have cut about ${fmt(S.total/eq[0])} × ${eq[1]} in lumber.` : 'Click the picture to swing your axe.';
   const w = $('warn');
-  if (av <= 0 && S.lay < LAY.length){ w.hidden=false; w.textContent = c < 5 ? 'There is nothing left to cut here. Time to expand.' : 'Out of feedstock. Time for new research.'; }
+  if (alone()){ w.hidden=false; w.textContent='Everyone is gone. Money is just paper now.'; }
+  else if (av <= 0 && S.lay < LAY.length){ w.hidden=false; w.textContent = c < 5 ? 'There is nothing left to cut here. Time to expand.' : 'Out of feedstock. Time for new research.'; }
   else w.hidden = true;
   for (const b of document.querySelectorAll('.gen')){
     const i=+b.dataset.g, g=GENS[i], k=qty(i), cst=price(i,k);
     $('gc'+i).textContent = Math.floor(S.n[i]).toLocaleString('en-US');
-    $('gp'+i).innerHTML = `Buy ${k} · <b>${fmt(cst)} kg</b> · +${fmt(genRate(i))} kg/s each` + (g.rep && S.n[i]>0 ? ` · +${(repRate()*100).toFixed(1)}% swarms/s` : '');
-    b.disabled = cst > S.lumber; b.classList.toggle('none', S.n[i]<1);
+    $('gp'+i).innerHTML = `Buy ${k} · <b>${cur(cst)}</b> · +${fmt(genRate(i))} kg/s each` + (g.rep && S.n[i]>0 ? ` · +${(repRate()*100).toFixed(1)}% swarms/s` : '');
+    b.disabled = cst > purse(); b.classList.toggle('none', S.n[i]<1);
   }
-  for (const b of document.querySelectorAll('.up')) b.disabled = UBY[b.dataset.u].cost > S.lumber;
+  for (const b of document.querySelectorAll('.up')) b.disabled = UBY[b.dataset.u].cost > purse();
   for (let i=0;i<S.lay;i++){ const f=frac(i), el=$('ls'+i); if (!el) continue;
     $('lb'+i).style.width=(f*100).toFixed(2)+'%';
     el.innerHTML = f>=0.99999 ? 'All cut' : f>0 ? fmtPct(f)+' cut' : 'Untouched'; }
-  const u=$('unl'); if (u){ const st=stuck(), cst=unlockCost(); u.textContent = st ? `Make an offer · ${fmt(cst)} kg` : `${c<4?'Buy':c<5?'Secure':'Research'} · ${fmt(cst)} kg`; u.disabled = cst > S.lumber; }
+  const u=$('unl'); if (u){ const st=stuck(), cst=unlockCost(); u.textContent = st ? `Make an offer · ${cur(cst)}` : `${c<4?'Buy':c<5?'Secure':'Research'} · ${cur(cst)}`; u.disabled = cst > purse(); }
   drawScene();
   const sc=curScene, trees = sc<5 ? (sc<3?1:.6)*(1-frac(sc)) : 0;
   Snd.tick(MOOD[sc], trees, sc<5 ? 1 : 1-frac(7));
@@ -1123,6 +1227,12 @@ $('view').addEventListener('pointerdown', e=>{ const r=$('wrap').getBoundingClie
 $('view').addEventListener('keydown', e=>{ if (e.key==='Enter'||e.key===' '){ e.preventDefault(); const r=$('wrap').getBoundingClientRect(); chop(r.width/2, r.height/2); } });
 $('gens').addEventListener('click', e=>{ const b=e.target.closest('.gen'); if (b){ if (buyGen(+b.dataset.g)) Snd.buy(); updateUI(); } });
 $('upgs').addEventListener('click', e=>{ const b=e.target.closest('.up'); if (b){ if (buyUpg(b.dataset.u)) Snd.upgrade(); updateUI(); } });
+$('saw').addEventListener('click', ()=>{ if (sawLogs(handSaw())>0) Snd.saw(); updateUI(); });
+$('mill').addEventListener('click', ()=>{ if (buyMill()) Snd.upgrade(); updateUI(); });
+$('ad').addEventListener('click', ()=>{ if (buyAd()) Snd.buy(); updateUI(); });
+$('pDown').addEventListener('click', ()=>{ setPrice(-1); updateUI(); }); $('pUp').addEventListener('click', ()=>{ setPrice(1); updateUI(); });
+$('auto').addEventListener('click', ()=>{ S.auto=!S.auto; updateUI(); });
+$('goFree').addEventListener('click', ()=>{ if (goFree()){ Snd.expand(); say('The banknotes have been pulped. From now on trees grow already sawn, and you build with lumber.'); save(); updateUI(); } });
 $('layers').addEventListener('click', e=>{ if (e.target.closest('#unl')){ if (unlock()) Snd.expand(); updateUI(); } });
 const AMTS = {amt1:1, amt10:10, amtmax:'max'};
 function setAmt(a){ S.amt=a; for (const id in AMTS) $(id).setAttribute('aria-pressed', String(AMTS[id]===a)); }
@@ -1156,14 +1266,17 @@ function load(){ try{ const d=JSON.parse(localStorage.getItem(KEY)); return vali
 function adopt(d){ S = Object.assign(fresh(), d); S.n = GENS.map((_,i)=>+d.n[i]||0); S.taken = LAY.map((_,i)=>+d.taken[i]||0);
   // saves from before the forests got their real sizes: keep each stage's share cut
   if (!d.bal){ OLD_FOREST.forEach((m,i)=>{ S.taken[i] = Math.min(1, S.taken[i]/m)*LAY[i].mass; }); S.total = S.taken.reduce((a,b)=>a+b,0); }
-  S.bal = 2; if (!S.best || typeof S.best!=='object') S.best = {}; }
+  // saves from before there was money: what was in the yard becomes cash, with a mill and advertising to match
+  if (!(d.bal >= 3)){ if (S.lay > EARTH_FROM || frac(7) >= .5) S.free = true;
+    else { S.cash=S.lumber; S.lumber=0; const v=rate(); while (millCap()<v) S.mill++; while (adCost()<v*15) S.ads++; if (S.lay>=3){ if (!has('sales')) S.u.push('sales'); S.auto=true; } } }
+  S.bal = 3; if (!S.best || typeof S.best!=='object') S.best = {}; }
 function instant(){ const v=$('view'); v.classList.add('instant'); curScene=-1; drawScene(); requestAnimationFrame(()=>requestAnimationFrame(()=>v.classList.remove('instant'))); }
 let last = performance.now();
 function frame(now){ advance(Math.min((now-last)/1000, 1)); last = now; turnGlobe(now); Arc.frame(now); requestAnimationFrame(frame); }
 function start(d){
   const saved = valid(d) ? d : load();
   buildScenes(); Snd.load(); showSnd();
-  if (saved){ adopt(saved); const away=Math.min((Date.now()-(S.last||Date.now()))/1000, 8*3600); if (away>5){ const before=S.total; advance(away); if (S.total>before) say(`While you were away, your crews cut ${fmt(S.total-before)} kg of lumber.`); } }
+  if (saved){ adopt(saved); const away=Math.min((Date.now()-(S.last||Date.now()))/1000, 8*3600); if (away>5){ const before=S.total, cash=S.cash; advance(away); if (S.total>before||S.cash>cash) say(`While you were away, your crews cut ${fmt(S.total-before)} kg${S.cash>cash?` and you earned $${fmt(S.cash-cash)}`:' of lumber'}.`); } }
   setAmt(S.amt||1); renderNews(); checkNews(); instant(); updateUI();
   window.claude?.hot?.snapshot(()=>{ S.last=Date.now(); return S; });
   setInterval(()=>{ updateUI(); checkNews(); }, 100);
@@ -1172,7 +1285,7 @@ function start(d){
   addEventListener('pagehide', save);
   requestAnimationFrame(frame);
 }
-window.__lg = {get:()=>S, set:v=>{S=v; shopKey=''; SC.forEach(s=>s.shown=-1);}, fresh, advance, rate, price, buyGen, buyUpg, unlock, nextVisible, unlockCost, UPG, GENS, LAY, genRate, upgVisible, avail, Snd, HUT, HUT_AT, look, Arc, GAMES, payFor, face:a=>{ spin=a*Math.PI/180; const t=performance.now(); for (let i=0;i<20;i++) drawGlobe(SC[curScene].globe); return ((performance.now()-t)/20).toFixed(2)+"ms"; }};
+window.__lg = {purse, demand, market, people, alive, selling, sawing, millCap, millCost, adCost, buyMill, buyAd, goFree, sawLogs, setPrice, adopt, updateUI, get:()=>S, set:v=>{S=v; shopKey=''; SC.forEach(s=>s.shown=-1);}, fresh, advance, rate, price, buyGen, buyUpg, unlock, nextVisible, unlockCost, UPG, GENS, LAY, genRate, upgVisible, avail, Snd, HUT, HUT_AT, look, Arc, GAMES, payFor, face:a=>{ spin=a*Math.PI/180; const t=performance.now(); for (let i=0;i<20;i++) drawGlobe(SC[curScene].globe); return ((performance.now()-t)/20).toFixed(2)+"ms"; }};
 const hot = window.claude?.hot;
 hot ? hot.ready(start) : start(hot?.data ?? {});
 }
